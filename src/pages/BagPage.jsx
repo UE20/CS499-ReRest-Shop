@@ -2,6 +2,7 @@
 import QuantityStepper from '../components/QuantityStepper';
 import SummaryRow from '../components/SummaryRow';
 import { formatPrice, calculateSubtotal, amountLeftForFreeShipping } from '../utils/price';
+import { imageUrl } from '../utils/imageUrl';
 
 export default function BagPage({
   lines,
@@ -9,7 +10,6 @@ export default function BagPage({
   onChangeQuantity,
   onRemove,
   onCheckout,
-  onOpenProduct,
   onNavigate,
 }) {
   // Empty bag: show a message and a button to the products.
@@ -18,7 +18,7 @@ export default function BagPage({
       <section className="container section">
         <h1 className="page-title">Your bag</h1>
         <p className="page-subtitle">Your bag is empty. Explore the collection to find your essentials.</p>
-        <button className="btn btn-primary" onClick={() => onNavigate('catalog')}>
+        <button className="btn btn-primary" onClick={() => onNavigate('/shop')}>
           Browse products
         </button>
       </section>
@@ -48,14 +48,14 @@ export default function BagPage({
             <div className="bag-line" key={line.productId}>
               <button
                 className="bag-line-photo"
-                onClick={() => onOpenProduct(line.productId)}
+                onClick={() => onNavigate('/product/' + line.productId)}
                 aria-label={'View ' + line.name}
               >
-                {line.image ? <img src={line.image} alt="" /> : <span className="no-photo">No photo</span>}
+                {line.image ? <img src={imageUrl(line.image)} alt="" /> : <span className="no-photo">No photo</span>}
               </button>
 
               <div className="bag-line-info">
-                <button className="text-button bag-line-name" onClick={() => onOpenProduct(line.productId)}>
+                <button className="text-button bag-line-name" onClick={() => onNavigate('/product/' + line.productId)}>
                   {line.name}
                 </button>
                 <p className="small muted">{formatPrice(line.price)} each</p>
@@ -75,7 +75,7 @@ export default function BagPage({
             </div>
           ))}
 
-          <button className="link-button" onClick={() => onNavigate('catalog')}>
+          <button className="link-button" onClick={() => onNavigate('/shop')}>
             ← Continue shopping
           </button>
         </div>

@@ -1,4 +1,5 @@
-// Mock orders for My orders and the admin pages.
+// Milestone 2 mock orders. The shop now loads orders from the database,
+// and server/sql/seed.sql was made from this list.
 // Each item keeps the price at the time of purchase, so old orders do not
 // change when the admin edits a product price later.
 // status can be 'pending' (not paid yet), 'paid' or 'shipped'.

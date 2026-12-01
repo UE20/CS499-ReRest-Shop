@@ -1,18 +1,54 @@
 // Product details: photo, price, stock, quantity and "Add to bag".
-import { useState } from 'react';
+// The product id comes from the link (/product/3) and the product from GET /api/products/3.
+import { useState, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
 import QuantityStepper from '../components/QuantityStepper';
 import { formatPrice } from '../utils/price';
+import { getProduct } from '../api';
+import { imageUrl } from '../utils/imageUrl';
 
-export default function ProductPage({ product, onBack, onAddToBag }) {
+export default function ProductPage({ onNavigate, onAddToBag }) {
+  const { id } = useParams();
+
+  const [product, setProduct] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
   // How many the customer wants. Starts at 1.
   const [quantity, setQuantity] = useState(1);
 
-  // The admin may have deleted this product.
-  if (!product) {
+  // Load the product each time the id in the link changes.
+  useEffect(() => {
+    setLoading(true);
+    setError('');
+    setQuantity(1);
+    getProduct(id)
+      .then((data) => setProduct(data))
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, [id]);
+
+  function goBack() {
+    onNavigate('/shop');
+  }
+
+  if (loading) {
     return (
       <section className="container section">
-        <h1 className="page-title">This product is no longer available</h1>
-        <button className="btn btn-primary" onClick={onBack}>
+        <p className="muted">Loading...</p>
+      </section>
+    );
+  }
+
+  // Not found (maybe the admin deleted it) or the server is down.
+  if (error) {
+    return (
+      <section className="container section">
+        <h1 className="page-title">This product is not available</h1>
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+        <button className="btn btn-primary" onClick={goBack}>
           Browse products
         </button>
       </section>
@@ -24,14 +60,14 @@ export default function ProductPage({ product, onBack, onAddToBag }) {
 
   return (
     <section className="container section">
-      <button className="link-button back-link" onClick={onBack}>
+      <button className="link-button back-link" onClick={goBack}>
         ← All products
       </button>
 
       <div className="product-detail">
         <div className="product-detail-photo">
           {product.image ? (
-            <img src={product.image} alt={product.name} />
+            <img src={imageUrl(product.image)} alt={product.name} />
           ) : (
             <span className="no-photo">No photo yet</span>
           )}
@@ -63,7 +99,7 @@ export default function ProductPage({ product, onBack, onAddToBag }) {
               <button className="btn btn-full" disabled>
                 Out of stock
               </button>
-              <button className="btn btn-secondary btn-full" onClick={onBack}>
+              <button className="btn btn-secondary btn-full" onClick={goBack}>
                 Browse other products
               </button>
               <p className="small muted">Back in stock soon.</p>

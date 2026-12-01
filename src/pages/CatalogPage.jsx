@@ -4,7 +4,7 @@ import ProductCard from '../components/ProductCard';
 import CategoryFilter from '../components/CategoryFilter';
 import { categories } from '../data/products';
 
-export default function CatalogPage({ products, onOpenProduct, onAddToBag }) {
+export default function CatalogPage({ products, loading, error, onAddToBag, onNavigate }) {
   // These only matter on this page, so they live here and not in App.
   const [searchText, setSearchText] = useState('');
   const [category, setCategory] = useState('All products');
@@ -25,6 +25,9 @@ export default function CatalogPage({ products, onOpenProduct, onAddToBag }) {
   } else if (sortBy === 'price-high') {
     visibleProducts = [...visibleProducts].sort((a, b) => b.price - a.price);
   }
+
+  // true when the products are loaded and there was no error
+  const isReady = !loading && !error;
 
   // Used by the "Clear filters" button when nothing matches.
   function clearFilters() {
@@ -64,23 +67,34 @@ export default function CatalogPage({ products, onOpenProduct, onAddToBag }) {
 
       <CategoryFilter categories={categories} selected={category} onSelect={setCategory} />
 
-      <p className="result-count">
-        {visibleProducts.length} {visibleProducts.length === 1 ? 'product' : 'products'}
-      </p>
+      {/* Loading message, error message, or the products */}
+      {loading && <p className="muted empty-note">Loading...</p>}
+      {error && (
+        <p className="form-error empty-note" role="alert">
+          {error}
+        </p>
+      )}
+
+      {isReady && (
+        <p className="result-count">
+          {visibleProducts.length} {visibleProducts.length === 1 ? 'product' : 'products'}
+        </p>
+      )}
 
       {/* Show the grid, or a message if nothing matches */}
-      {visibleProducts.length > 0 ? (
+      {isReady && visibleProducts.length > 0 && (
         <div className="product-grid">
           {visibleProducts.map((product) => (
             <ProductCard
               key={product.id}
               product={product}
-              onOpen={onOpenProduct}
+              onOpen={(id) => onNavigate('/product/' + id)}
               onAddToBag={onAddToBag}
             />
           ))}
         </div>
-      ) : (
+      )}
+      {isReady && visibleProducts.length === 0 && (
         <div className="empty-state">
           <h2>No products found</h2>
           <p className="muted">Try a different name or category.</p>

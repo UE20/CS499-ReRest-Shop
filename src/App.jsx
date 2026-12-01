@@ -1,8 +1,9 @@
 // ReRest Shop: the main component.
-// App keeps the data that many pages share (products, bag, signed-in user
-// and orders) and shows one page at a time. Pages get what they need as props.
+// App loads the products from the API, keeps the bag and the signed-in user,
+// and uses React Router to pick the page for the current link.
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 
 import ShippingBar from './components/ShippingBar';
 import Header from './components/Header';
@@ -20,26 +21,24 @@ import ConfirmationPage from './pages/ConfirmationPage';
 import MyOrdersPage from './pages/MyOrdersPage';
 import OrderDetailsPage from './pages/OrderDetailsPage';
 import AccessDeniedPage from './pages/AccessDeniedPage';
+import NotFoundPage from './pages/NotFoundPage';
 import AdminProductsPage from './pages/admin/AdminProductsPage';
 import ProductFormPage from './pages/admin/ProductFormPage';
 import AdminOrdersPage from './pages/admin/AdminOrdersPage';
 import AdminOrderPage from './pages/admin/AdminOrderPage';
 
-import { products as startingProducts } from './data/products';
-import { orders as startingOrders } from './data/orders';
-import { calculateSubtotal, calculateShipping, calculateTax } from './utils/price';
-import { getNextOrderId, getTodayText } from './utils/orderHelpers';
+import { getProducts, placeOrder } from './api';
 
 export default function App() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
   // ---------- State ----------
 
-  // Which page is on the screen. We switch pages with state and conditional
-  // rendering (no router), like the Drinks / Full Menu button in the cafe practice.
-  const [page, setPage] = useState('home');
-
-  // The mock data is kept in state so the admin pages can change it.
-  const [products, setProducts] = useState(startingProducts);
-  const [orders, setOrders] = useState(startingOrders);
+  // Products come from the database through the API.
+  const [products, setProducts] = useState([]);
+  const [productsLoading, setProductsLoading] = useState(true);
+  const [productsError, setProductsError] = useState('');
 
   // Each bag line looks like { productId: 1, quantity: 2 }
   const [bag, setBag] = useState([]);
@@ -47,73 +46,73 @@ export default function App() {
   // The signed-in account, or null when nobody is signed in.
   const [user, setUser] = useState(null);
 
-  // Which product or order the detail pages should show.
-  const [selectedProductId, setSelectedProductId] = useState(null);
-  const [selectedOrderId, setSelectedOrderId] = useState(null);
-  const [editingProductId, setEditingProductId] = useState(null);
-
   // Where to go after signing in, for example back to the bag.
-  const [pageAfterSignIn, setPageAfterSignIn] = useState('home');
+  const [pathAfterSignIn, setPathAfterSignIn] = useState('/');
+
+  // The order that was just placed, for the confirmation page.
+  const [lastOrder, setLastOrder] = useState(null);
 
   // Pop-ups. null / false means the pop-up is closed.
   const [addedProductName, setAddedProductName] = useState(null);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+
+  // ---------- Loading the products ----------
+
+  // GET /api/products. We call it again after the products change.
+  function loadProducts() {
+    getProducts()
+      .then((data) => {
+        setProducts(data);
+        setProductsError('');
+      })
+      .catch((error) => setProductsError(error.message))
+      .finally(() => setProductsLoading(false));
+  }
+
+  // Load the products once when the site opens.
+  useEffect(() => {
+    loadProducts();
+  }, []);
 
   // ---------- Values worked out from the state ----------
 
   const isAdmin = user !== null && user.role === 'admin';
 
   // Bag lines plus the product details the bag page needs.
-  const bagLines = bag.map((line) => {
+  // A line is skipped if its product is not loaded (or was deleted).
+  const bagLines = [];
+  bag.forEach((line) => {
     const product = products.find((item) => item.id === line.productId);
-    return {
-      productId: line.productId,
-      quantity: line.quantity,
-      name: product.name,
-      price: product.price,
-      image: product.image,
-      stock: product.stock,
-    };
+    if (product) {
+      bagLines.push({
+        productId: line.productId,
+        quantity: line.quantity,
+        name: product.name,
+        price: product.price,
+        image: product.image,
+        stock: product.stock,
+      });
+    }
   });
 
   // Total number of items, for "Bag (3)" in the header.
   let bagCount = 0;
-  bag.forEach((line) => {
+  bagLines.forEach((line) => {
     bagCount += line.quantity;
   });
 
-  const selectedProduct = products.find((product) => product.id === selectedProductId);
-  const selectedOrder = orders.find((order) => order.id === selectedOrderId);
-  const editingProduct = products.find((product) => product.id === editingProductId) || null;
-  const myOrders = user ? orders.filter((order) => order.customerEmail === user.email) : [];
-
   // ---------- Moving between pages ----------
 
-  function goTo(pageName) {
-    setPage(pageName);
+  function goTo(path) {
+    navigate(path);
     window.scrollTo(0, 0); // start every page at the top
-  }
-
-  function openProduct(productId) {
-    setSelectedProductId(productId);
-    goTo('product');
-  }
-
-  function openOrder(orderId) {
-    setSelectedOrderId(orderId);
-    goTo('order');
-  }
-
-  function openAdminOrder(orderId) {
-    setSelectedOrderId(orderId);
-    goTo('admin-order');
   }
 
   // ---------- Bag ----------
 
   function addToBag(productId, quantity) {
     const product = products.find((item) => item.id === productId);
-    if (product.stock === 0) {
+    if (!product || product.stock === 0) {
       return;
     }
 
@@ -145,18 +144,18 @@ export default function App() {
 
   function openSignIn() {
     // Come back to this page after signing in.
-    setPageAfterSignIn(page === 'signin' ? 'home' : page);
-    goTo('signin');
+    setPathAfterSignIn(location.pathname === '/signin' ? '/' : location.pathname);
+    goTo('/signin');
   }
 
   function signIn(account) {
     setUser(account);
-    goTo(pageAfterSignIn);
+    goTo(pathAfterSignIn);
   }
 
   function signOut() {
     setUser(null);
-    goTo('home');
+    goTo('/');
   }
 
   // ---------- Checkout ----------
@@ -164,98 +163,49 @@ export default function App() {
   function startCheckout() {
     if (user === null) {
       // Guests sign in first. The bag stays in state, so nothing is lost.
-      setPageAfterSignIn('bag');
-      goTo('signin');
+      setPathAfterSignIn('/bag');
+      goTo('/signin');
     } else {
       setIsCheckoutOpen(true);
     }
   }
 
-  // Runs when the demo payment is done. With Stripe, this will run only
-  // after Stripe tells the server the payment went through.
-  function placeOrder() {
-    const subtotal = calculateSubtotal(bagLines);
-
-    const newOrder = {
-      id: getNextOrderId(orders),
-      date: getTodayText(),
-      customerName: user.name,
-      customerEmail: user.email,
-      status: 'paid',
-      items: bagLines.map((line) => ({
-        productId: line.productId,
-        name: line.name,
-        price: line.price,
-        quantity: line.quantity,
-      })),
-      shipping: calculateShipping(subtotal),
-      tax: calculateTax(subtotal),
-      address: user.address,
-    };
-
-    // Take the sold items out of stock (never below 0).
-    const updatedProducts = products.map((product) => {
-      const line = bag.find((item) => item.productId === product.id);
-      if (line) {
-        return { ...product, stock: Math.max(product.stock - line.quantity, 0) };
-      }
-      return product;
+  // Runs when the demo payment is done. POST /api/orders saves the order.
+  // If it fails, the error goes back to the checkout pop-up to show.
+  async function handlePlaceOrder(address) {
+    const newOrder = await placeOrder({
+      userId: user.id,
+      items: bagLines.map((line) => ({ productId: line.productId, quantity: line.quantity })),
+      address: address,
     });
 
-    setProducts(updatedProducts);
-    setOrders([newOrder, ...orders]);
+    setLastOrder(newOrder);
     setBag([]);
     setIsCheckoutOpen(false);
-    setSelectedOrderId(newOrder.id);
-    goTo('confirmation');
+    loadProducts(); // the stock went down, so get the new numbers
+    goTo('/confirmation');
   }
 
   // ---------- Admin ----------
 
-  // Add and Edit use the same form page. null means a new product.
-  function startAddProduct() {
-    setEditingProductId(null);
-    goTo('admin-product-form');
+  // After the admin adds or edits a product.
+  function handleProductSaved() {
+    loadProducts();
+    navigate('/admin/products', { state: { message: 'Product saved.' } });
   }
 
-  function startEditProduct(productId) {
-    setEditingProductId(productId);
-    goTo('admin-product-form');
-  }
-
-  function saveProduct(savedProduct) {
-    if (savedProduct.id === null) {
-      // A new product gets the next id number.
-      let highestId = 0;
-      products.forEach((product) => {
-        if (product.id > highestId) {
-          highestId = product.id;
-        }
-      });
-      setProducts([...products, { ...savedProduct, id: highestId + 1 }]);
-    } else {
-      setProducts(products.map((product) => (product.id === savedProduct.id ? savedProduct : product)));
-    }
-    goTo('admin-products');
-  }
-
-  function deleteProduct(productId) {
+  // After the admin deletes a product. Also take it out of the bag.
+  function handleProductDeleted(productId) {
     setProducts(products.filter((product) => product.id !== productId));
-    // Also take it out of the bag, so the bag never shows a deleted product.
     setBag(bag.filter((line) => line.productId !== productId));
-  }
-
-  // Admin changes an order from Preparing to Shipped.
-  function updateOrderStatus(orderId, status) {
-    setOrders(orders.map((order) => (order.id === orderId ? { ...order, status: status } : order)));
   }
 
   // ---------- What to show ----------
 
-  const isAdminPage = page.startsWith('admin');
+  const isAdminPage = location.pathname.startsWith('/admin');
   const showAdmin = isAdminPage && isAdmin;
-  const adminSection = page === 'admin-orders' || page === 'admin-order' ? 'orders' : 'products';
-  const signInMessage = pageAfterSignIn === 'bag' ? 'Sign in to check out. Your bag is saved.' : '';
+  const adminSection = location.pathname.startsWith('/admin/orders') ? 'orders' : 'products';
+  const signInMessage = pathAfterSignIn === '/bag' ? 'Sign in to check out. Your bag is saved.' : '';
 
   return (
     <>
@@ -272,55 +222,75 @@ export default function App() {
           />
 
           <main>
-            {page === 'home' && (
-              <HomePage
-                products={products}
-                onOpenProduct={openProduct}
-                onAddToBag={addToBag}
-                onNavigate={goTo}
+            <Routes>
+              <Route
+                path="/"
+                element={
+                  <HomePage
+                    products={products}
+                    loading={productsLoading}
+                    error={productsError}
+                    onAddToBag={addToBag}
+                    onNavigate={goTo}
+                  />
+                }
               />
-            )}
-
-            {page === 'catalog' && (
-              <CatalogPage products={products} onOpenProduct={openProduct} onAddToBag={addToBag} />
-            )}
-
-            {/* key makes React start fresh (quantity back to 1) for each product */}
-            {page === 'product' && (
-              <ProductPage
-                key={selectedProductId}
-                product={selectedProduct}
-                onBack={() => goTo('catalog')}
-                onAddToBag={addToBag}
+              <Route
+                path="/shop"
+                element={
+                  <CatalogPage
+                    products={products}
+                    loading={productsLoading}
+                    error={productsError}
+                    onAddToBag={addToBag}
+                    onNavigate={goTo}
+                  />
+                }
               />
-            )}
-
-            {page === 'bag' && (
-              <BagPage
-                lines={bagLines}
-                user={user}
-                onChangeQuantity={changeQuantity}
-                onRemove={removeFromBag}
-                onCheckout={startCheckout}
-                onOpenProduct={openProduct}
-                onNavigate={goTo}
+              <Route path="/product/:id" element={<ProductPage onNavigate={goTo} onAddToBag={addToBag} />} />
+              <Route
+                path="/bag"
+                element={
+                  <BagPage
+                    lines={bagLines}
+                    user={user}
+                    onChangeQuantity={changeQuantity}
+                    onRemove={removeFromBag}
+                    onCheckout={startCheckout}
+                    onNavigate={goTo}
+                  />
+                }
               />
-            )}
-
-            {page === 'signin' && <SignInPage message={signInMessage} onSignIn={signIn} />}
-
-            {page === 'confirmation' && <ConfirmationPage order={selectedOrder} onViewOrder={openOrder} />}
-
-            {page === 'my-orders' && (
-              <MyOrdersPage orders={myOrders} onOpenOrder={openOrder} onNavigate={goTo} />
-            )}
-
-            {page === 'order' && (
-              <OrderDetailsPage order={selectedOrder} products={products} onBack={() => goTo('my-orders')} />
-            )}
-
-            {/* Someone who is not an admin tried to open an admin page */}
-            {isAdminPage && <AccessDeniedPage onNavigate={goTo} />}
+              <Route path="/signin" element={<SignInPage message={signInMessage} onSignIn={signIn} />} />
+              <Route
+                path="/confirmation"
+                element={
+                  lastOrder ? (
+                    <ConfirmationPage order={lastOrder} onNavigate={goTo} />
+                  ) : (
+                    <Navigate to="/orders" replace />
+                  )
+                }
+              />
+              <Route
+                path="/orders"
+                element={<MyOrdersPage user={user} onNavigate={goTo} onLoginClick={openSignIn} />}
+              />
+              <Route
+                path="/orders/:id"
+                element={
+                  <OrderDetailsPage
+                    user={user}
+                    products={products}
+                    onNavigate={goTo}
+                    onLoginClick={openSignIn}
+                  />
+                }
+              />
+              {/* Someone who is not an admin tried to open an admin page */}
+              <Route path="/admin/*" element={<AccessDeniedPage user={user} onNavigate={goTo} onLoginClick={openSignIn} />} />
+              <Route path="*" element={<NotFoundPage onNavigate={goTo} />} />
+            </Routes>
           </main>
 
           <Footer onNavigate={goTo} />
@@ -330,34 +300,32 @@ export default function App() {
       {/* Admin pages: sidebar layout, no shop header */}
       {showAdmin && (
         <AdminLayout activeSection={adminSection} onNavigate={goTo}>
-          {page === 'admin-products' && (
-            <AdminProductsPage
-              products={products}
-              onAddProduct={startAddProduct}
-              onEditProduct={startEditProduct}
-              onDeleteProduct={deleteProduct}
+          <Routes>
+            <Route path="/admin" element={<Navigate to="/admin/products" replace />} />
+            <Route
+              path="/admin/products"
+              element={
+                <AdminProductsPage
+                  products={products}
+                  loading={productsLoading}
+                  error={productsError}
+                  onNavigate={goTo}
+                  onDeleted={handleProductDeleted}
+                />
+              }
             />
-          )}
-
-          {page === 'admin-product-form' && (
-            <ProductFormPage
-              key={editingProductId || 'new'}
-              product={editingProduct}
-              onSave={saveProduct}
-              onCancel={() => goTo('admin-products')}
+            <Route
+              path="/admin/products/new"
+              element={<ProductFormPage onSaved={handleProductSaved} onNavigate={goTo} />}
             />
-          )}
-
-          {page === 'admin-orders' && <AdminOrdersPage orders={orders} onOpenOrder={openAdminOrder} />}
-
-          {page === 'admin-order' && (
-            <AdminOrderPage
-              key={selectedOrderId}
-              order={selectedOrder}
-              onBack={() => goTo('admin-orders')}
-              onUpdateStatus={updateOrderStatus}
+            <Route
+              path="/admin/products/:id/edit"
+              element={<ProductFormPage onSaved={handleProductSaved} onNavigate={goTo} />}
             />
-          )}
+            <Route path="/admin/orders" element={<AdminOrdersPage onNavigate={goTo} />} />
+            <Route path="/admin/orders/:id" element={<AdminOrderPage onNavigate={goTo} />} />
+            <Route path="*" element={<NotFoundPage onNavigate={goTo} />} />
+          </Routes>
         </AdminLayout>
       )}
 
@@ -367,14 +335,19 @@ export default function App() {
           productName={addedProductName}
           onViewBag={() => {
             setAddedProductName(null);
-            goTo('bag');
+            goTo('/bag');
           }}
           onClose={() => setAddedProductName(null)}
         />
       )}
 
       {isCheckoutOpen && (
-        <CheckoutModal lines={bagLines} onPay={placeOrder} onCancel={() => setIsCheckoutOpen(false)} />
+        <CheckoutModal
+          lines={bagLines}
+          user={user}
+          onPay={handlePlaceOrder}
+          onCancel={() => setIsCheckoutOpen(false)}
+        />
       )}
     </>
   );

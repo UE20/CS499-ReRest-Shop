@@ -1,17 +1,54 @@
 // Admin: one order. Paid orders can be marked as shipped.
 // Pending orders have no shipping controls until they are paid.
-import { useState } from 'react';
+// Loads with GET /api/orders/:id and saves the status with PATCH /api/orders/:id.
+import { useState, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
 import SummaryRow from '../../components/SummaryRow';
 import { formatPrice } from '../../utils/price';
 import { getOrderTotal } from '../../utils/orderHelpers';
+import { getOrder, updateOrderStatus } from '../../api';
 
-export default function AdminOrderPage({ order, onBack, onUpdateStatus }) {
-  // The status picked in the dropdown, and the "Status updated." message.
-  const [newStatus, setNewStatus] = useState(order ? order.status : 'paid');
+export default function AdminOrderPage({ onNavigate }) {
+  const { id } = useParams();
+
+  const [order, setOrder] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  // The status picked in the dropdown, and the messages after saving.
+  const [newStatus, setNewStatus] = useState('paid');
+  const [isSaving, setIsSaving] = useState(false);
   const [savedMessage, setSavedMessage] = useState('');
+  const [saveError, setSaveError] = useState('');
 
-  if (!order) {
-    return null;
+  useEffect(() => {
+    getOrder(id)
+      .then((data) => {
+        setOrder(data);
+        setNewStatus(data.status);
+      })
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, [id]);
+
+  function goBack() {
+    onNavigate('/admin/orders');
+  }
+
+  if (loading || error) {
+    return (
+      <>
+        <button className="link-button back-link" onClick={goBack}>
+          ← All orders
+        </button>
+        {loading && <p className="muted">Loading...</p>}
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
+      </>
+    );
   }
 
   const isPending = order.status === 'pending';
@@ -24,18 +61,26 @@ export default function AdminOrderPage({ order, onBack, onUpdateStatus }) {
     taxText = formatPrice(order.tax);
   }
 
-  // Save the new status in App and show a short message.
-  function handleUpdateClick() {
-    onUpdateStatus(order.id, newStatus);
-    setSavedMessage('Status updated.');
+  // Save the new status in the database and show a short message.
+  async function handleUpdateClick() {
+    setIsSaving(true);
+    setSaveError('');
+    try {
+      const updatedOrder = await updateOrderStatus(order.id, newStatus);
+      setOrder(updatedOrder);
+      setSavedMessage('Status updated.');
+    } catch (err) {
+      setSaveError(err.message);
+    }
+    setIsSaving(false);
   }
 
   return (
     <>
-      <button className="link-button back-link" onClick={onBack}>
+      <button className="link-button back-link" onClick={goBack}>
         ← All orders
       </button>
-      <h1 className="page-title">Order {order.id}</h1>
+      <h1 className="page-title">Order {order.number}</h1>
       <p className="page-subtitle">
         {order.customerName} · {order.customerEmail}
       </p>
@@ -52,7 +97,7 @@ export default function AdminOrderPage({ order, onBack, onUpdateStatus }) {
       <div className="admin-order-summary">
         {order.items.map((item) => (
           <SummaryRow
-            key={item.productId}
+            key={item.name}
             label={item.name + ' × ' + item.quantity}
             value={formatPrice(item.price * item.quantity)}
           />
@@ -111,10 +156,15 @@ export default function AdminOrderPage({ order, onBack, onUpdateStatus }) {
               <option value="paid">Preparing</option>
               <option value="shipped">Shipped</option>
             </select>
-            <button className="btn btn-primary" onClick={handleUpdateClick}>
-              Update status
+            <button className="btn btn-primary" onClick={handleUpdateClick} disabled={isSaving}>
+              {isSaving ? 'Saving...' : 'Update status'}
             </button>
             {savedMessage && <p className="saved-message">{savedMessage}</p>}
+            {saveError && (
+              <p className="form-error" role="alert">
+                {saveError}
+              </p>
+            )}
           </div>
         )}
       </div>

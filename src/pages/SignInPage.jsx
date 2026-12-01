@@ -1,8 +1,9 @@
 // Sign in and sign up. The shop has no separate account: this is the same
 // ReRest account people use on the restroom finder.
-// In this milestone sign-in is only pretend (checked against data/users.js).
+// The server checks the email and the hashed password in the database.
 import { useState } from 'react';
 import { demoUsers } from '../data/users';
+import { logIn, signUp } from '../api';
 
 export default function SignInPage({ message, onSignIn }) {
   const [mode, setMode] = useState('signin'); // 'signin' or 'signup'
@@ -10,6 +11,7 @@ export default function SignInPage({ message, onSignIn }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [isSending, setIsSending] = useState(false);
 
   // Switch between the Sign Up and Sign In tabs.
   function switchMode(newMode) {
@@ -25,27 +27,24 @@ export default function SignInPage({ message, onSignIn }) {
     setError('');
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault(); // stop the browser from reloading the page
+    setError('');
+    setIsSending(true);
 
-    // Look for this email in the demo users.
-    const cleanEmail = email.trim().toLowerCase();
-    const account = demoUsers.find((user) => user.email === cleanEmail);
-
-    if (mode === 'signin') {
-      if (!account || account.password !== password) {
-        setError('Email or password is not correct.');
-        return;
+    try {
+      // POST /api/auth/login or /api/auth/signup. Both send back the account.
+      let account;
+      if (mode === 'signin') {
+        account = await logIn(email, password);
+      } else {
+        account = await signUp(name, email, password);
       }
-      // We pass the account without the password.
-      onSignIn({ name: account.name, email: account.email, role: account.role, address: account.address });
-    } else {
-      // Sign up: the email has to be new.
-      if (account) {
-        setError('An account with this email already exists. Please sign in.');
-        return;
-      }
-      onSignIn({ name: name.trim(), email: cleanEmail, role: 'customer', address: null });
+      onSignIn(account);
+    } catch (err) {
+      // For example "Email or password is not correct."
+      setError(err.message);
+      setIsSending(false);
     }
   }
 
@@ -117,8 +116,9 @@ export default function SignInPage({ message, onSignIn }) {
             </p>
           )}
 
-          <button className="btn btn-primary btn-full btn-large" type="submit">
-            {mode === 'signin' ? 'Sign In' : 'Create account'}
+          <button className="btn btn-primary btn-full btn-large" type="submit" disabled={isSending}>
+            {isSending && 'Please wait...'}
+            {!isSending && (mode === 'signin' ? 'Sign In' : 'Create account')}
           </button>
         </form>
 

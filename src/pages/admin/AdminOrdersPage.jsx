@@ -1,16 +1,29 @@
 // Admin: every customer order, with a search box.
-import { useState } from 'react';
+// The orders come from GET /api/orders.
+import { useState, useEffect } from 'react';
 import { formatPrice } from '../../utils/price';
 import { statusLabels, getOrderTotal } from '../../utils/orderHelpers';
+import { getAllOrders } from '../../api';
 
-export default function AdminOrdersPage({ orders, onOpenOrder }) {
+export default function AdminOrdersPage({ onNavigate }) {
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [searchText, setSearchText] = useState('');
+
+  // Load all orders once when the page opens.
+  useEffect(() => {
+    getAllOrders()
+      .then((data) => setOrders(data))
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, []);
 
   // Match the order number, the customer name or the email.
   const search = searchText.trim().toLowerCase();
   const visibleOrders = orders.filter((order) => {
     return (
-      order.id.toLowerCase().includes(search) ||
+      order.number.toLowerCase().includes(search) ||
       order.customerName.toLowerCase().includes(search) ||
       order.customerEmail.toLowerCase().includes(search)
     );
@@ -40,6 +53,13 @@ export default function AdminOrdersPage({ orders, onOpenOrder }) {
         />
       </div>
 
+      {loading && <p className="muted">Loading...</p>}
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+
       {/* One row per order. * means the total can still change */}
       <div className="table-wrap">
         <table className="data-table">
@@ -56,7 +76,7 @@ export default function AdminOrdersPage({ orders, onOpenOrder }) {
             {visibleOrders.map((order) => (
               <tr key={order.id}>
                 <td>
-                  {order.id} · {order.customerName}
+                  {order.number} · {order.customerName}
                 </td>
                 <td>{order.date}</td>
                 <td>
@@ -67,7 +87,7 @@ export default function AdminOrdersPage({ orders, onOpenOrder }) {
                   {order.status === 'pending' && '*'}
                 </td>
                 <td>
-                  <button className="link-button" onClick={() => onOpenOrder(order.id)}>
+                  <button className="link-button" onClick={() => onNavigate('/admin/orders/' + order.id)}>
                     View →
                   </button>
                 </td>
@@ -77,7 +97,7 @@ export default function AdminOrdersPage({ orders, onOpenOrder }) {
         </table>
       </div>
 
-      {visibleOrders.length === 0 && <p className="muted empty-note">No orders match your search.</p>}
+      {!loading && !error && visibleOrders.length === 0 && <p className="muted empty-note">No orders match your search.</p>}
       {hasPending && (
         <p className="small muted empty-note">* Pending amount may change until shipping and tax are confirmed.</p>
       )}

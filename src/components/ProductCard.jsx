@@ -1,5 +1,6 @@
 // One product in a grid. Clicking the photo or the name opens the product page.
 import { formatPrice } from '../utils/price';
+import { imageUrl } from '../utils/imageUrl';
 
 export default function ProductCard({ product, onOpen, onAddToBag }) {
   // true if we still have this product
@@ -14,7 +15,7 @@ export default function ProductCard({ product, onOpen, onAddToBag }) {
       >
         {/* Placeholder if the product has no photo */}
         {product.image ? (
-          <img src={product.image} alt="" />
+          <img src={imageUrl(product.image)} alt="" />
         ) : (
           <span className="no-photo">No photo yet</span>
         )}

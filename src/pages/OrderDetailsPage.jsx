@@ -1,11 +1,53 @@
 // One order for the customer: items, delivery address and payment summary.
+// The order id comes from the link (/orders/1042) and the order from GET /api/orders/1042.
+import { useState, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
 import SummaryRow from '../components/SummaryRow';
 import { formatPrice } from '../utils/price';
 import { statusLabels, getOrderSubtotal, getOrderTotal } from '../utils/orderHelpers';
+import { getOrder } from '../api';
+import { imageUrl } from '../utils/imageUrl';
 
-export default function OrderDetailsPage({ order, products, onBack }) {
-  if (!order) {
-    return null;
+export default function OrderDetailsPage({ user, products, onNavigate, onLoginClick }) {
+  const { id } = useParams();
+
+  const [order, setOrder] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    getOrder(id)
+      .then((data) => setOrder(data))
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, [id]);
+
+  // Only the customer who placed the order (or an admin) can see it.
+  const canSee = user && order && (user.role === 'admin' || user.email === order.customerEmail);
+
+  if (!user || loading || error || !canSee) {
+    return (
+      <section className="container section">
+        <button className="link-button back-link" onClick={() => onNavigate('/orders')}>
+          ← My orders
+        </button>
+        {!user && (
+          <>
+            <p className="page-subtitle">Sign in to see this order.</p>
+            <button className="btn btn-primary" onClick={onLoginClick}>
+              Sign in
+            </button>
+          </>
+        )}
+        {user && loading && <p className="muted">Loading...</p>}
+        {user && error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
+        {user && order && !canSee && <p className="form-error">This order belongs to another account.</p>}
+      </section>
+    );
   }
 
   // Paid and shipped orders both count as paid.
@@ -13,10 +55,10 @@ export default function OrderDetailsPage({ order, products, onBack }) {
 
   return (
     <section className="container section">
-      <button className="link-button back-link" onClick={onBack}>
+      <button className="link-button back-link" onClick={() => onNavigate('/orders')}>
         ← My orders
       </button>
-      <h1 className="page-title">Order {order.id}</h1>
+      <h1 className="page-title">Order {order.number}</h1>
       <p className="page-subtitle">
         Placed {order.date} · {statusLabels[order.status]}
       </p>
@@ -27,8 +69,8 @@ export default function OrderDetailsPage({ order, products, onBack }) {
             // Show the product photo if the product is still in the shop.
             const product = products.find((p) => p.id === item.productId);
             return (
-              <div className="order-item" key={item.productId}>
-                {product && product.image && <img src={product.image} alt="" />}
+              <div className="order-item" key={item.name}>
+                {product && product.image && <img src={imageUrl(product.image)} alt="" />}
                 <div>
                   <p className="item-name">
                     {item.name} × {item.quantity}

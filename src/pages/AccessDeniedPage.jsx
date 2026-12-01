@@ -1,13 +1,24 @@
 // Shown if someone who is not an admin tries to open an admin page.
-export default function AccessDeniedPage({ onNavigate }) {
+// Guests get a Sign in button, because the admin may just need to sign in first.
+export default function AccessDeniedPage({ user, onNavigate, onLoginClick }) {
   return (
     <section className="container section">
       <div className="empty-state">
         <h1 className="page-title">Admin access required</h1>
-        <p className="muted">Your account cannot open this page.</p>
-        <button className="btn btn-primary" onClick={() => onNavigate('home')}>
-          Back to shop
-        </button>
+        {user ? (
+          <p className="muted">Your account cannot open this page.</p>
+        ) : (
+          <p className="muted">Please sign in with an admin account.</p>
+        )}
+        {user ? (
+          <button className="btn btn-primary" onClick={() => onNavigate('/')}>
+            Back to shop
+          </button>
+        ) : (
+          <button className="btn btn-primary" onClick={onLoginClick}>
+            Sign in
+          </button>
+        )}
       </div>
     </section>
   );

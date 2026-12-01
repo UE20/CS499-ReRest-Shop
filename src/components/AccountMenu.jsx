@@ -20,9 +20,9 @@ export default function AccountMenu({ user, onNavigate, onSignOut }) {
   const [isOpen, setIsOpen] = useState(false);
 
   // Close the menu first, then go to the page.
-  function goToPage(pageName) {
+  function goToPage(path) {
     setIsOpen(false);
-    onNavigate(pageName);
+    onNavigate(path);
   }
 
   // Close the menu and sign out.
@@ -58,14 +58,14 @@ export default function AccountMenu({ user, onNavigate, onSignOut }) {
             </div>
 
             {/* Menu links */}
-            <button className="menu-item" onClick={() => goToPage('my-orders')}>
+            <button className="menu-item" onClick={() => goToPage('/orders')}>
               <Icon name="receipt" size={20} />
               My orders
             </button>
 
             {/* Only admins see the admin panel link */}
             {user.role === 'admin' && (
-              <button className="menu-item" onClick={() => goToPage('admin-products')}>
+              <button className="menu-item" onClick={() => goToPage('/admin/products')}>
                 <Icon name="shield" size={20} />
                 <span>
                   Admin panel

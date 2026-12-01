@@ -1,7 +1,6 @@
-// Mock product data for Milestone 2.
-// Later these products will come from the Express API and the PostgreSQL
-// "products" table, so the field names here match the planned table.
-// The photos are sample images for now.
+// Product categories, used by the catalog filter and the admin form.
+// The products list below was the Milestone 2 mock data. The shop now loads
+// products from the database, and server/sql/seed.sql was made from this list.
 
 export const categories = ['Hygiene kits', 'Travel bags', 'Wipes', 'Sanitizer', 'Other'];
 
