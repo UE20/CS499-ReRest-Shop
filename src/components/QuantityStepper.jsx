@@ -2,7 +2,7 @@
 // It never goes below 1 or above the stock we have.
 export default function QuantityStepper({ value, max, onChange }) {
   return (
-    <div className="stepper">
+    <div className="stepper" role="group" aria-label="Quantity">
       <button
         className="stepper-button"
         onClick={() => onChange(value - 1)}

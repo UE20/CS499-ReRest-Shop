@@ -3,6 +3,7 @@
 
 import express from 'express';
 import pool from '../db.js';
+import { checkAddress, cleanAddress } from '../validate.js';
 
 const router = express.Router();
 
@@ -18,6 +19,23 @@ function httpError(status, message) {
   const error = new Error(message);
   error.status = status;
   return error;
+}
+
+// Puts the ship_ columns back together as one address object for React.
+// Pending orders have no address yet, so they get null.
+function addressFromRow(row) {
+  if (row.ship_name === null) {
+    return null;
+  }
+  return {
+    name: row.ship_name,
+    street: row.ship_street,
+    apt: row.ship_apt || '',
+    city: row.ship_city,
+    state: row.ship_state,
+    zip: row.ship_zip,
+    country: row.ship_country,
+  };
 }
 
 // Loads orders with their customer and items, in the shape React uses.
@@ -48,7 +66,7 @@ async function loadOrders(whereText, values) {
     status: row.status,
     shipping: row.shipping,
     tax: row.tax,
-    address: row.address,
+    address: addressFromRow(row),
     items: itemResult.rows
       .filter((item) => item.order_id === row.id)
       .map((item) => ({
@@ -94,9 +112,10 @@ router.get('/:id', async (req, res, next) => {
 });
 
 // POST /api/orders
-// Body: { userId, items: [{ productId, quantity }], address: ['Name', 'Street', ...] }
+// Body: { userId, items: [{ productId, quantity }],
+//         address: { name, street, apt, city, state, zip, country } }
 router.post('/', async (req, res, next) => {
-  const { userId, items, address } = req.body;
+  const { userId, items, address } = req.body || {};
 
   // Check the request before we touch the database.
   if (!Number.isInteger(userId)) {
@@ -105,13 +124,20 @@ router.post('/', async (req, res, next) => {
   if (!Array.isArray(items) || items.length === 0) {
     return res.status(400).json({ message: 'Your bag is empty.' });
   }
+  const seenIds = [];
   for (const item of items) {
-    if (!Number.isInteger(item.productId) || !Number.isInteger(item.quantity) || item.quantity < 1) {
+    if (!item || !Number.isInteger(item.productId) || !Number.isInteger(item.quantity) || item.quantity < 1) {
       return res.status(400).json({ message: 'Each item needs a product id and a quantity of 1 or more.' });
     }
+    // Each product should be on one line only, so the stock check below is right.
+    if (seenIds.includes(item.productId)) {
+      return res.status(400).json({ message: 'Each product can only be in the order once.' });
+    }
+    seenIds.push(item.productId);
   }
-  if (!Array.isArray(address) || address.length === 0 || address.some((line) => !line || line.trim() === '')) {
-    return res.status(400).json({ message: 'Please fill in the delivery address.' });
+  const addressProblem = checkAddress(address);
+  if (addressProblem) {
+    return res.status(400).json({ message: addressProblem });
   }
 
   // One client for the whole transaction, so all queries run together.
@@ -148,11 +174,14 @@ router.post('/', async (req, res, next) => {
     const tax = Math.round(subtotal * TAX_RATE * 100) / 100;
 
     // The demo payment always goes through, so the order starts as paid.
+    // Each part of the address goes in its own column. No apt is saved as NULL.
+    const ship = cleanAddress(address);
     const orderResult = await client.query(
-      `INSERT INTO orders (user_id, status, shipping, tax, address)
-       VALUES ($1, 'paid', $2, $3, $4)
+      `INSERT INTO orders (user_id, status, shipping, tax,
+                           ship_name, ship_street, ship_apt, ship_city, ship_state, ship_zip, ship_country)
+       VALUES ($1, 'paid', $2, $3, $4, $5, $6, $7, $8, $9, $10)
        RETURNING id`,
-      [userId, shipping, tax, address.map((line) => line.trim())],
+      [userId, shipping, tax, ship.name, ship.street, ship.apt || null, ship.city, ship.state, ship.zip, ship.country],
     );
     const orderId = orderResult.rows[0].id;
 
@@ -191,13 +220,14 @@ router.patch('/:id', async (req, res, next) => {
   if (!Number.isInteger(id)) {
     return res.status(400).json({ message: 'Order id must be a number.' });
   }
-  if (!STATUSES.includes(req.body.status)) {
+  const status = (req.body || {}).status; // req.body is undefined when no JSON was sent
+  if (!STATUSES.includes(status)) {
     return res.status(400).json({ message: 'Status must be pending, paid or shipped.' });
   }
 
   try {
     const result = await pool.query('UPDATE orders SET status = $1 WHERE id = $2 RETURNING id', [
-      req.body.status,
+      status,
       id,
     ]);
     if (result.rows.length === 0) {

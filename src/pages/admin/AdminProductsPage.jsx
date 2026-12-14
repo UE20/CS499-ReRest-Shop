@@ -78,7 +78,7 @@ export default function AdminProductsPage({ products, loading, error, onNavigate
               <tr key={product.id}>
                 <td>
                   <div className="table-product">
-                    {product.image ? <img src={imageUrl(product.image)} alt="" /> : <span className="table-no-photo" />}
+                    {product.image ? <img src={imageUrl(product.image)} alt={product.name} /> : <span className="table-no-photo" />}
                     <span>{product.name}</span>
                   </div>
                 </td>

@@ -28,7 +28,8 @@ CREATE TABLE products (
   includes TEXT[] NOT NULL DEFAULT '{}'
 );
 
--- One row per order. shipping, tax and address are empty until it is paid.
+-- One row per order. shipping, tax and the ship_ columns are empty (NULL) until it is paid.
+-- The delivery address has one column per part. ship_apt is optional.
 CREATE TABLE orders (
   id SERIAL PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id),
@@ -36,7 +37,13 @@ CREATE TABLE orders (
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'paid', 'shipped')),
   shipping NUMERIC(10, 2),
   tax NUMERIC(10, 2),
-  address TEXT[]
+  ship_name TEXT,
+  ship_street TEXT,
+  ship_apt TEXT,
+  ship_city TEXT,
+  ship_state CHAR(2) CHECK (ship_state ~ '^[A-Z]{2}$'), -- 2 capital letters, like IN
+  ship_zip CHAR(5) CHECK (ship_zip ~ '^[0-9]{5}$'), -- 5 digits, like 47722
+  ship_country TEXT DEFAULT 'United States'
 );
 
 -- The items in each order. name and price_at_purchase are saved here,

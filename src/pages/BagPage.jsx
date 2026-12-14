@@ -51,7 +51,7 @@ export default function BagPage({
                 onClick={() => onNavigate('/product/' + line.productId)}
                 aria-label={'View ' + line.name}
               >
-                {line.image ? <img src={imageUrl(line.image)} alt="" /> : <span className="no-photo">No photo</span>}
+                {line.image ? <img src={imageUrl(line.image)} alt={line.name} /> : <span className="no-photo">No photo</span>}
               </button>
 
               <div className="bag-line-info">

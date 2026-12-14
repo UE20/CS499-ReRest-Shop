@@ -3,6 +3,7 @@
 import express from 'express';
 import bcrypt from 'bcryptjs';
 import pool from '../db.js';
+import { checkLogIn, checkSignUp, clean } from '../validate.js';
 
 const router = express.Router();
 
@@ -13,11 +14,13 @@ function publicUser(row) {
 
 // POST /api/auth/login
 router.post('/login', async (req, res, next) => {
-  const email = (req.body.email || '').trim().toLowerCase();
-  const password = req.body.password || '';
-  if (email === '' || password === '') {
-    return res.status(400).json({ message: 'Please enter your email and password.' });
+  const body = req.body || {}; // req.body is undefined when no JSON was sent
+  const problem = checkLogIn(body.email, body.password);
+  if (problem) {
+    return res.status(400).json({ message: problem });
   }
+  const email = clean(body.email).toLowerCase();
+  const password = body.password;
 
   try {
     const result = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
@@ -35,16 +38,14 @@ router.post('/login', async (req, res, next) => {
 
 // POST /api/auth/signup (new accounts are always customers)
 router.post('/signup', async (req, res, next) => {
-  const name = (req.body.name || '').trim();
-  const email = (req.body.email || '').trim().toLowerCase();
-  const password = req.body.password || '';
-
-  if (name === '' || email === '') {
-    return res.status(400).json({ message: 'Please enter your name and email.' });
+  const body = req.body || {};
+  const problem = checkSignUp(body.name, body.email, body.password);
+  if (problem) {
+    return res.status(400).json({ message: problem });
   }
-  if (password.length < 6) {
-    return res.status(400).json({ message: 'Password must be at least 6 characters.' });
-  }
+  const name = clean(body.name);
+  const email = clean(body.email).toLowerCase();
+  const password = body.password;
 
   try {
     const existing = await pool.query('SELECT id FROM users WHERE email = $1', [email]);

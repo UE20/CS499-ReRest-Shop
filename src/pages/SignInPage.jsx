@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { demoUsers } from '../data/users';
 import { logIn, signUp } from '../api';
+import { checkLogIn, checkSignUp } from '../utils/validate';
 
 export default function SignInPage({ message, onSignIn }) {
   const [mode, setMode] = useState('signin'); // 'signin' or 'signup'
@@ -30,15 +31,23 @@ export default function SignInPage({ message, onSignIn }) {
   async function handleSubmit(event) {
     event.preventDefault(); // stop the browser from reloading the page
     setError('');
+
+    // Check the form first. If something is wrong, show it and do not send anything.
+    const problem = mode === 'signin' ? checkLogIn(email, password) : checkSignUp(name, email, password);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+
     setIsSending(true);
 
     try {
       // POST /api/auth/login or /api/auth/signup. Both send back the account.
       let account;
       if (mode === 'signin') {
-        account = await logIn(email, password);
+        account = await logIn(email.trim(), password);
       } else {
-        account = await signUp(name, email, password);
+        account = await signUp(name.trim(), email.trim(), password);
       }
       onSignIn(account);
     } catch (err) {
@@ -69,7 +78,8 @@ export default function SignInPage({ message, onSignIn }) {
       </div>
 
       <div className="signin-card">
-        <form className="form" onSubmit={handleSubmit}>
+        {/* noValidate: our own checks show the messages, not the browser pop-ups */}
+        <form className="form" onSubmit={handleSubmit} noValidate>
           {/* Name is only needed to sign up */}
           {mode === 'signup' && (
             <div className="field">
@@ -102,10 +112,9 @@ export default function SignInPage({ message, onSignIn }) {
             <input
               id="password"
               type="password"
-              placeholder={mode === 'signup' ? 'At least 6 characters' : 'Enter your password'}
+              placeholder={mode === 'signup' ? 'At least 8 characters, with a letter and a number' : 'Enter your password'}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              minLength={mode === 'signup' ? 6 : undefined}
               required
             />
           </div>

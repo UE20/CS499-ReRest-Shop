@@ -4,6 +4,7 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import SummaryRow from '../../components/SummaryRow';
+import ShippingAddress from '../../components/ShippingAddress';
 import { formatPrice } from '../../utils/price';
 import { getOrderTotal } from '../../utils/orderHelpers';
 import { getOrder, updateOrderStatus } from '../../api';
@@ -54,8 +55,8 @@ export default function AdminOrderPage({ onNavigate }) {
   const isPending = order.status === 'pending';
 
   // Pending orders do not have shipping and tax yet.
-  let shippingText = 'Set on Stripe';
-  let taxText = 'Set on Stripe';
+  let shippingText = 'Not set yet';
+  let taxText = 'Not set yet';
   if (!isPending) {
     shippingText = order.shipping === 0 ? 'Free' : formatPrice(order.shipping);
     taxText = formatPrice(order.tax);
@@ -110,29 +111,17 @@ export default function AdminOrderPage({ onNavigate }) {
           isTotal
         />
         {isPending && (
-          <p className="small muted">* Shipping and tax are added on Stripe, so this amount can change.</p>
+          <p className="small muted">* Shipping and tax are added when the customer pays, so this amount can change.</p>
         )}
       </div>
 
       <div className="admin-block">
         <h2 className="small-heading">Ship to</h2>
         {order.address ? (
-          <p className="muted address">
-            {order.address.map((line) => (
-              <span key={line}>
-                {line}
-                <br />
-              </span>
-            ))}
-          </p>
+          <ShippingAddress address={order.address} />
         ) : (
-          <p className="muted">Added on Stripe when the customer pays.</p>
+          <p className="muted">Added when the customer pays.</p>
         )}
-        <p className="small muted">
-          {isPending
-            ? 'Payment reference: Stripe session open, waiting for payment.'
-            : 'Payment reference: Stripe session attached to this order.'}
-        </p>
       </div>
 
       <div className="admin-block">

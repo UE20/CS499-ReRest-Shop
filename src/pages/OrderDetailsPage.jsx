@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import SummaryRow from '../components/SummaryRow';
+import ShippingAddress from '../components/ShippingAddress';
 import { formatPrice } from '../utils/price';
 import { statusLabels, getOrderSubtotal, getOrderTotal } from '../utils/orderHelpers';
 import { getOrder } from '../api';
@@ -70,7 +71,7 @@ export default function OrderDetailsPage({ user, products, onNavigate, onLoginCl
             const product = products.find((p) => p.id === item.productId);
             return (
               <div className="order-item" key={item.name}>
-                {product && product.image && <img src={imageUrl(product.image)} alt="" />}
+                {product && product.image && <img src={imageUrl(product.image)} alt={item.name} />}
                 <div>
                   <p className="item-name">
                     {item.name} × {item.quantity}
@@ -81,17 +82,10 @@ export default function OrderDetailsPage({ user, products, onNavigate, onLoginCl
             );
           })}
 
-          {/* Address lines saved with the order */}
+          {/* The address saved with the order (null while it is pending) */}
           <h2 className="small-heading">Delivery address</h2>
           {order.address ? (
-            <p className="muted address">
-              {order.address.map((line) => (
-                <span key={line}>
-                  {line}
-                  <br />
-                </span>
-              ))}
-            </p>
+            <ShippingAddress address={order.address} />
           ) : (
             <p className="muted">Added when the payment is complete.</p>
           )}

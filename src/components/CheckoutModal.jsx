@@ -1,16 +1,48 @@
 // Demo checkout: the customer types a delivery address and "pays".
-// Paying sends the order to POST /api/orders. Stripe (test mode) comes in a later milestone.
+// Paying sends the order to POST /api/orders. No card is charged.
 import { useState } from 'react';
 import Modal from './Modal';
 import SummaryRow from './SummaryRow';
 import { formatPrice, calculateSubtotal, calculateShipping, calculateTax } from '../utils/price';
+import { checkAddressFields, cleanAddress, findStateCode } from '../utils/validate';
+import { states } from '../data/states';
+
+// One labeled box with its own error message under it.
+// Any other props (value, placeholder, onChange...) go straight to the input.
+function AddressField({ field, label, error, ...inputProps }) {
+  const id = 'ship-' + field;
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <input
+        id={id}
+        type="text"
+        aria-invalid={error ? 'true' : 'false'}
+        aria-describedby={error ? id + '-error' : undefined}
+        {...inputProps}
+      />
+      {error && (
+        <p className="field-error" id={id + '-error'}>
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
 
 export default function CheckoutModal({ lines, user, onPay, onCancel }) {
-  // The delivery address, one input per line.
-  const [fullName, setFullName] = useState(user.name);
-  const [street, setStreet] = useState('');
-  const [cityLine, setCityLine] = useState('');
-  const [country, setCountry] = useState('United States');
+  // The delivery address, one part per box. The name starts as the account name.
+  const [address, setAddress] = useState({
+    name: user.name,
+    street: '',
+    apt: '',
+    city: '',
+    state: '',
+    zip: '',
+    country: 'United States',
+  });
+  // One message per box, from checkAddressFields.
+  const [errors, setErrors] = useState({});
 
   const [isPaying, setIsPaying] = useState(false);
   const [error, setError] = useState('');
@@ -22,13 +54,38 @@ export default function CheckoutModal({ lines, user, onPay, onCancel }) {
   const tax = calculateTax(subtotal);
   const total = subtotal + shipping + tax;
 
+  // Update one part of the address and hide its old message while the customer fixes it.
+  function changeField(field, value) {
+    setAddress({ ...address, [field]: value });
+    setErrors({ ...errors, [field]: '' });
+  }
+
+  // When the customer leaves the State box, turn "indiana" or "IN - Indiana" into "IN".
+  function handleStateBlur() {
+    const code = findStateCode(address.state);
+    if (code !== '') {
+      setAddress({ ...address, state: code });
+    }
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
     setError('');
+
+    // Check the address first. If something is wrong, show each message
+    // under its box, move to the first wrong box and do not place the order.
+    const problems = checkAddressFields(address);
+    const firstProblem = Object.keys(problems).find((field) => problems[field] !== '');
+    if (firstProblem) {
+      setErrors(problems);
+      document.getElementById('ship-' + firstProblem).focus();
+      return;
+    }
+
     setIsPaying(true);
     try {
       // If it works, App closes this pop-up and opens the confirmation page.
-      await onPay([fullName.trim(), street.trim(), cityLine.trim(), country.trim()]);
+      await onPay(cleanAddress(address));
     } catch (err) {
       setError(err.message);
       setIsPaying(false);
@@ -36,44 +93,83 @@ export default function CheckoutModal({ lines, user, onPay, onCancel }) {
   }
 
   return (
-    <Modal title="Secure checkout" onClose={onCancel}>
-      <p className="muted">
-        This is a demo payment. In the final version, this step opens Stripe in test mode.
-      </p>
+    <Modal title="Secure checkout" onClose={onCancel} wide>
+      <p className="muted">This is a demo payment. No card is charged.</p>
 
-      <form className="form" onSubmit={handleSubmit}>
-        <div className="field">
-          <label htmlFor="ship-name">Full name</label>
-          <input id="ship-name" type="text" value={fullName} onChange={(event) => setFullName(event.target.value)} required />
-        </div>
-        <div className="field">
-          <label htmlFor="ship-street">Street address</label>
-          <input
-            id="ship-street"
-            type="text"
-            placeholder="1800 Lincoln Ave"
-            value={street}
-            onChange={(event) => setStreet(event.target.value)}
-            required
+      <form className="form" onSubmit={handleSubmit} noValidate>
+        <AddressField
+          field="name"
+          label="Full name"
+          placeholder="Abdo Ey"
+          autoComplete="name"
+          value={address.name}
+          error={errors.name}
+          onChange={(event) => changeField('name', event.target.value)}
+        />
+        <AddressField
+          field="street"
+          label="Street address"
+          placeholder="1800 Lincoln Ave"
+          autoComplete="address-line1"
+          value={address.street}
+          error={errors.street}
+          onChange={(event) => changeField('street', event.target.value)}
+        />
+        <AddressField
+          field="apt"
+          label="Apt/Suite (optional)"
+          placeholder="Apt 2"
+          autoComplete="address-line2"
+          maxLength={20}
+          value={address.apt}
+          error={errors.apt}
+          onChange={(event) => changeField('apt', event.target.value)}
+        />
+
+        {/* City, State and ZIP sit on one row on bigger screens */}
+        <div className="address-row">
+          <AddressField
+            field="city"
+            label="City"
+            placeholder="Evansville"
+            autoComplete="address-level2"
+            value={address.city}
+            error={errors.city}
+            onChange={(event) => changeField('city', event.target.value)}
+          />
+          {/* The customer can type a code or a name, or pick from the list */}
+          <AddressField
+            field="state"
+            label="State"
+            placeholder="Type or pick, e.g. IN or Indiana"
+            autoComplete="address-level1"
+            list="state-options"
+            value={address.state}
+            error={errors.state}
+            onChange={(event) => changeField('state', event.target.value)}
+            onBlur={handleStateBlur}
+          />
+          {/* Numbers only, so anything else is taken out as they type */}
+          <AddressField
+            field="zip"
+            label="ZIP"
+            placeholder="47722"
+            autoComplete="postal-code"
+            inputMode="numeric"
+            maxLength={5}
+            value={address.zip}
+            error={errors.zip}
+            onChange={(event) => changeField('zip', event.target.value.replace(/\D/g, '').slice(0, 5))}
           />
         </div>
-        <div className="field-row">
-          <div className="field">
-            <label htmlFor="ship-city">City, state, ZIP</label>
-            <input
-              id="ship-city"
-              type="text"
-              placeholder="Evansville, IN 47722"
-              value={cityLine}
-              onChange={(event) => setCityLine(event.target.value)}
-              required
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="ship-country">Country</label>
-            <input id="ship-country" type="text" value={country} onChange={(event) => setCountry(event.target.value)} required />
-          </div>
-        </div>
+        <datalist id="state-options">
+          {states.map((state) => (
+            <option key={state.code} value={state.code + ' - ' + state.name} />
+          ))}
+        </datalist>
+
+        {/* We only ship inside the US for now */}
+        <AddressField field="country" label="Country" value={address.country} error={errors.country} readOnly />
 
         {/* Price breakdown */}
         <div className="summary-box">
@@ -83,6 +179,7 @@ export default function CheckoutModal({ lines, user, onPay, onCancel }) {
           <SummaryRow label="Total" value={formatPrice(total)} isTotal />
         </div>
 
+        {/* Errors from the server, like "Only 2 left" */}
         {error && (
           <p className="form-error" role="alert">
             {error}

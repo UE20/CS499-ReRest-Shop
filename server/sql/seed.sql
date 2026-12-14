@@ -1,4 +1,4 @@
--- Starting data, copied from the mock data in src/data.
+-- Starting data for the shop (from my Milestone 2 mock data).
 -- The passwords are bcrypt hashes of shop123 and admin123.
 
 INSERT INTO users (id, name, email, password_hash, role) VALUES
@@ -35,12 +35,15 @@ INSERT INTO products (id, name, category, price, stock, image, summary, descript
    'Six pocket packs for everyday carry. Soft, compact and easy to share.', '{}');
 
 -- Order ids match the old mock order numbers (RR-1042 is id 1042).
-INSERT INTO orders (id, user_id, created_at, status, shipping, tax, address) VALUES
+-- The pending order has no address yet, so its ship_ columns are NULL.
+INSERT INTO orders (id, user_id, created_at, status, shipping, tax,
+                    ship_name, ship_street, ship_apt, ship_city, ship_state, ship_zip, ship_country) VALUES
   (1042, 1, '2026-11-01 15:00', 'paid', 4, 1.26,
-   ARRAY['Abdo Ey', '1800 Lincoln Ave', 'Evansville, IN 47722', 'United States']),
-  (1041, 1, '2026-11-01 12:00', 'pending', NULL, NULL, NULL),
+   'Abdo Ey', '1800 Lincoln Ave', 'Apt 2', 'Evansville', 'IN', '47722', 'United States'),
+  (1041, 1, '2026-11-01 12:00', 'pending', NULL, NULL,
+   NULL, NULL, NULL, NULL, NULL, NULL, NULL),
   (1031, 1, '2026-10-24 12:00', 'shipped', 4, 0.56,
-   ARRAY['Abdo Ey', '1800 Lincoln Ave', 'Evansville, IN 47722', 'United States']);
+   'Abdo Ey', '1800 Lincoln Ave', NULL, 'Evansville', 'IN', '47722', 'United States');
 
 INSERT INTO order_items (order_id, product_id, name, quantity, price_at_purchase) VALUES
   (1042, 1, 'Traveler’s Essential', 1, 18),

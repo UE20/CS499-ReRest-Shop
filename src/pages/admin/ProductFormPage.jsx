@@ -5,6 +5,7 @@ import { useParams } from 'react-router-dom';
 import { categories } from '../../data/products';
 import { getProduct, createProduct, updateProduct } from '../../api';
 import { imageUrl } from '../../utils/imageUrl';
+import { checkProduct } from '../../utils/validate';
 
 // The page: on /admin/products/3/edit it loads product 3 first,
 // on /admin/products/new it shows an empty form right away.
@@ -75,21 +76,11 @@ function ProductForm({ product, onSaved, onCancel }) {
     event.preventDefault();
     setError('');
 
-    // Inputs give us text, so turn price and stock into numbers.
-    const priceNumber = Number(price);
-    const stockNumber = Number(stock);
-
-    // A few checks before saving. The server checks these again.
-    if (name.trim() === '' || category === '') {
-      setError('Please add a product name and choose a category.');
-      return;
-    }
-    if (!(priceNumber > 0)) {
-      setError('Price must be more than $0.');
-      return;
-    }
-    if (!Number.isInteger(stockNumber) || stockNumber < 0) {
-      setError('Stock must be a whole number, 0 or more.');
+    // Check the form before saving. The server checks it again.
+    // price and stock are still text here, so "12.345" or an empty box is caught.
+    const problem = checkProduct({ name, category, price, stock, image });
+    if (problem) {
+      setError(problem);
       return;
     }
 
@@ -104,8 +95,8 @@ function ProductForm({ product, onSaved, onCancel }) {
       summary: summary.trim(),
       description: description.trim(),
       category: category,
-      price: priceNumber,
-      stock: stockNumber,
+      price: Number(price), // inputs give us text, so turn these into numbers
+      stock: Number(stock),
       image: image.trim(),
       includes: isKit ? includes : [],
     };
@@ -131,7 +122,7 @@ function ProductForm({ product, onSaved, onCancel }) {
       <p className="page-subtitle">Product information appears in your shop.</p>
 
       <div className="form-layout">
-        <form className="form" onSubmit={handleSubmit}>
+        <form className="form" onSubmit={handleSubmit} noValidate>
           <div className="field">
             <label htmlFor="product-name">Product name</label>
             <input
@@ -190,6 +181,7 @@ function ProductForm({ product, onSaved, onCancel }) {
                 id="product-price"
                 type="number"
                 min="0"
+                max="1000"
                 step="0.01"
                 placeholder="0.00"
                 value={price}
@@ -203,6 +195,7 @@ function ProductForm({ product, onSaved, onCancel }) {
                 id="product-stock"
                 type="number"
                 min="0"
+                max="10000"
                 step="1"
                 placeholder="0"
                 value={stock}
@@ -214,7 +207,7 @@ function ProductForm({ product, onSaved, onCancel }) {
 
           <div className="field">
             <label htmlFor="product-image">Product image</label>
-            <p className="field-help">Paste an image link (JPG, PNG or WebP).</p>
+            <p className="field-help">Paste a link that starts with https://, or a local path like images/products/photo.jpg.</p>
             <input
               id="product-image"
               type="text"

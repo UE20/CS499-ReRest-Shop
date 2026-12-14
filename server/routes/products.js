@@ -3,39 +3,22 @@
 
 import express from 'express';
 import pool from '../db.js';
+import { checkProduct, clean } from '../validate.js';
 
 const router = express.Router();
 
-// Checks the product fields from the admin form.
-// Returns an error message, or '' if everything is fine.
-function checkProduct(body) {
-  if (!body.name || body.name.trim() === '' || !body.category) {
-    return 'Please add a product name and a category.';
-  }
-  if (!(Number(body.price) > 0)) {
-    return 'Price must be more than $0.';
-  }
-  const stock = Number(body.stock);
-  if (!Number.isInteger(stock) || stock < 0) {
-    return 'Stock must be a whole number, 0 or more.';
-  }
-  if (body.includes && !Array.isArray(body.includes)) {
-    return 'Included items must be a list.';
-  }
-  return '';
-}
-
 // The values for INSERT and UPDATE, in the same order as $1 to $8.
+// checkProduct has already run, and clean() trims the text.
 function productValues(body) {
   return [
-    body.name.trim(),
-    body.category,
+    clean(body.name),
+    clean(body.category),
     Number(body.price),
     Number(body.stock),
-    body.image || '',
-    body.summary || '',
-    body.description || '',
-    body.includes || [],
+    clean(body.image),
+    clean(body.summary),
+    clean(body.description),
+    (body.includes || []).map((item) => item.trim()).filter((item) => item !== ''),
   ];
 }
 
@@ -69,7 +52,7 @@ router.get('/:id', async (req, res, next) => {
 
 // POST /api/products (admin adds a product)
 router.post('/', async (req, res, next) => {
-  const problem = checkProduct(req.body);
+  const problem = checkProduct(req.body || {});
   if (problem) {
     return res.status(400).json({ message: problem });
   }
@@ -93,7 +76,7 @@ router.put('/:id', async (req, res, next) => {
   if (!Number.isInteger(id)) {
     return res.status(400).json({ message: 'Product id must be a number.' });
   }
-  const problem = checkProduct(req.body);
+  const problem = checkProduct(req.body || {});
   if (problem) {
     return res.status(400).json({ message: problem });
   }

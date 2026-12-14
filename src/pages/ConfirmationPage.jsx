@@ -1,5 +1,6 @@
 // Shown after a payment goes through and the order is saved in the database.
 import SummaryRow from '../components/SummaryRow';
+import ShippingAddress from '../components/ShippingAddress';
 import { formatPrice } from '../utils/price';
 import { getOrderSubtotal, getOrderTotal } from '../utils/orderHelpers';
 
@@ -26,15 +27,11 @@ export default function ConfirmationPage({ order, onNavigate }) {
           <p className="saved-message">Order placed.</p>
           <p className="status status-paid">Paid · Preparing your order</p>
 
-          {order.address ? (
-            <p className="muted">
-              Delivery to {order.address[0]}
-              <br />
-              {order.address[1]}, {order.address[2]}
-            </p>
-          ) : (
-            <p className="muted">The delivery address is added on Stripe in the final version.</p>
-          )}
+          {/* Every new order is saved with its address */}
+          <div>
+            <p className="muted">Delivery to:</p>
+            <ShippingAddress address={order.address} />
+          </div>
 
           <p className="muted">Check My orders for the latest status.</p>
           <button className="btn btn-primary" onClick={() => onNavigate('/orders/' + order.id)}>

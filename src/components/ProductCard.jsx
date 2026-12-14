@@ -15,7 +15,7 @@ export default function ProductCard({ product, onOpen, onAddToBag }) {
       >
         {/* Placeholder if the product has no photo */}
         {product.image ? (
-          <img src={imageUrl(product.image)} alt="" />
+          <img src={imageUrl(product.image)} alt={product.name} />
         ) : (
           <span className="no-photo">No photo yet</span>
         )}

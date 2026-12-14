@@ -12,6 +12,7 @@
   --link-blue: #0061ff;
   --gold: #f6b219;
   --gray: #4d4d4d;
+  --hint: #767676; /* placeholder text, still easy to read on white */
   --line: #edeaea;
   --photo-bg: #f4f4f4;
   --green: #1f7a45;
@@ -510,8 +511,13 @@ a {
   text-align: center;
 }
 
-.footer-logo img {
+.footer-logo {
   height: 32px;
+}
+
+/* Blue is hard to see on navy, so the footer uses a gold focus outline */
+.site-footer :focus-visible {
+  outline-color: var(--gold);
 }
 
 .footer-links {
@@ -579,10 +585,15 @@ a {
   color: var(--gray);
 }
 
+/* The photo is square, so the box is square too and the whole photo shows.
+   max-width keeps it from getting too tall on desktop, and it stays centered. */
 .hero-photo {
   width: 100%;
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
+  max-width: 520px;
+  max-height: 520px;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  justify-self: center;
   background: var(--photo-bg);
 }
 
@@ -1128,6 +1139,29 @@ a {
   resize: vertical;
 }
 
+/* Grey example text inside an empty box */
+.field input::placeholder,
+.field textarea::placeholder {
+  color: var(--hint);
+  opacity: 1;
+}
+
+/* A box the customer cannot change, like Country in checkout */
+.field input[readonly] {
+  background: var(--photo-bg);
+  color: var(--gray);
+}
+
+/* A box with a problem gets a red border and a message under it */
+.field input[aria-invalid='true'] {
+  border-color: var(--red);
+}
+
+.field-error {
+  font-size: 13px;
+  color: var(--red);
+}
+
 .field-help {
   font-size: 12px;
   color: var(--gray);
@@ -1137,6 +1171,19 @@ a {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
+}
+
+/* City, State and ZIP in checkout: stacked on phones, one row on bigger screens */
+.address-row {
+  display: grid;
+  gap: 18px;
+}
+
+@media (min-width: 600px) {
+  .address-row {
+    grid-template-columns: 1fr 1.8fr 96px;
+    gap: 12px;
+  }
 }
 
 .form-error {
@@ -1236,11 +1283,18 @@ a {
   gap: 16px;
   width: 100%;
   max-width: 440px;
+  max-height: 100%; /* long forms scroll inside the box on small screens */
+  overflow-y: auto;
   padding: 28px 24px;
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--white);
   box-shadow: var(--shadow-pop);
+}
+
+/* Checkout needs more room for City, State and ZIP on one row */
+.modal-wide {
+  max-width: 600px;
 }
 
 .modal-title {
