@@ -58,7 +58,7 @@ export async function addDemoData() {
     for (const user of demoUsers) {
       await client.query(
         `INSERT INTO users (name, email, password_hash, role)
-         VALUES ($1, $2, $3, $4) ON CONFLICT (email) DO NOTHING`,
+         VALUES ($1, $2, $3, $4) ON CONFLICT (email) WHERE rerest_user_id IS NULL DO NOTHING`,
         [user.name, user.email, await bcrypt.hash(user.password, 10), user.role],
       );
     }
@@ -89,7 +89,7 @@ export async function addDemoData() {
 // Makes an existing account an admin. Used once for the first admin.
 export async function makeAdmin(email) {
   return inTransaction(async (client) => {
-    const result = await client.query(`UPDATE users SET role = 'admin' WHERE email = $1 RETURNING id`, [
+    const result = await client.query(`UPDATE users SET role = 'admin' WHERE email = $1 AND rerest_user_id IS NULL RETURNING id`, [
       String(email || '').trim().toLowerCase(),
     ]);
     return result.rows.length === 1;

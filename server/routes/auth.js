@@ -1,69 +1,58 @@
-// Sign in and sign up. Passwords are saved as bcrypt hashes, never as plain text.
+// Sign up, sign in, sign out and "who am I".
+// Express 5 sends an error from an async route to the error handler in app.js by itself.
 
 import express from 'express';
-import bcrypt from 'bcryptjs';
-import pool from '../db.js';
+import settings from '../settings.js';
+import { ShopError } from '../errors.js';
+import { currentUser } from '../auth/index.js';
+import { signUp, checkPassword, startSession, endSession } from '../auth/local.js';
+import { signInLimit, signInAddressLimit, signUpLimit } from '../security.js';
 import { checkLogIn, checkSignUp, clean } from '../../shared/validate.js';
 
 const router = express.Router();
 
-// The user info we send back to React (no password hash).
-function publicUser(row) {
-  return { id: row.id, name: row.name, email: row.email, role: row.role };
-}
+// GET /auth/me -> { user: {...} } or { user: null } for a guest
+router.get('/me', async (req, res) => {
+  res.json({ user: await currentUser(req) });
+});
 
-// POST /api/auth/login
-router.post('/login', async (req, res, next) => {
+// The routes below are only for the shop's own accounts.
+// In rerest mode people sign in on ReRest, so these are closed.
+router.use((req, res, next) => {
+  if (settings.authMode !== 'local') {
+    throw new ShopError(404, 'Please sign in on ReRest.');
+  }
+  next();
+});
+
+// POST /auth/login  Body: { email, password }
+router.post('/login', signInAddressLimit, signInLimit, async (req, res) => {
   const body = req.body || {}; // req.body is undefined when no JSON was sent
   const problem = checkLogIn(body.email, body.password);
   if (problem) {
-    return res.status(400).json({ message: problem });
+    throw new ShopError(400, problem);
   }
-  const email = clean(body.email).toLowerCase();
-  const password = body.password;
-
-  try {
-    const result = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
-    const user = result.rows[0];
-
-    // Same message for a wrong email or a wrong password.
-    if (!user || !(await bcrypt.compare(password, user.password_hash))) {
-      return res.status(400).json({ message: 'Email or password is not correct.' });
-    }
-    res.json(publicUser(user));
-  } catch (error) {
-    next(error);
-  }
+  const user = await checkPassword(clean(body.email).toLowerCase(), body.password);
+  await startSession(req, res, user.id);
+  res.json({ user: user });
 });
 
-// POST /api/auth/signup (new accounts are always customers)
-router.post('/signup', async (req, res, next) => {
+// POST /auth/signup  Body: { name, email, password }. New accounts are always customers.
+router.post('/signup', signUpLimit, async (req, res) => {
   const body = req.body || {};
   const problem = checkSignUp(body.name, body.email, body.password);
   if (problem) {
-    return res.status(400).json({ message: problem });
+    throw new ShopError(400, problem);
   }
-  const name = clean(body.name);
-  const email = clean(body.email).toLowerCase();
-  const password = body.password;
+  const user = await signUp(clean(body.name), clean(body.email).toLowerCase(), body.password);
+  await startSession(req, res, user.id);
+  res.status(201).json({ user: user });
+});
 
-  try {
-    const existing = await pool.query('SELECT id FROM users WHERE email = $1', [email]);
-    if (existing.rows.length > 0) {
-      return res.status(400).json({ message: 'An account with this email already exists. Please sign in.' });
-    }
-
-    const passwordHash = await bcrypt.hash(password, 10);
-    const result = await pool.query(
-      `INSERT INTO users (name, email, password_hash, role)
-       VALUES ($1, $2, $3, 'customer')
-       RETURNING *`,
-      [name, email, passwordHash],
-    );
-    res.status(201).json(publicUser(result.rows[0]));
-  } catch (error) {
-    next(error);
-  }
+// POST /auth/logout
+router.post('/logout', async (req, res) => {
+  await endSession(req, res);
+  res.json({ user: null });
 });
 
 export default router;

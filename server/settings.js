@@ -12,7 +12,21 @@ export function readSettings(env) {
     databaseUrl: env.DATABASE_URL || '',
     port: Number(env.PORT) || 3001,
     siteUrl: readSiteUrl(env.SITE_URL || 'http://localhost:5174'),
+    trustProxy: Number(env.TRUST_PROXY) || 0,
+    ...readAuth(env),
   };
+}
+
+// AUTH_MODE is "local" now and "rerest" in summer.
+function readAuth(env) {
+  const authMode = env.AUTH_MODE || 'local';
+  if (authMode !== 'local' && authMode !== 'rerest') {
+    throw new Error('AUTH_MODE must be local or rerest');
+  }
+  if (authMode === 'rerest' && !env.REREST_API_URL) {
+    throw new Error('AUTH_MODE=rerest also needs REREST_API_URL, the address of the ReRest server');
+  }
+  return { authMode: authMode, rerestApiUrl: (env.REREST_API_URL || '').replace(/\/+$/, '') };
 }
 
 // SITE_URL is the only place with the site address, like https://example.com (without /shop).
