@@ -209,8 +209,8 @@ They are fine on your computer, but must never exist in the real store, because 
 - [x] **High** `docs/CONNECT-TO-REREST.md`: rerests.com/shop, sign-in, live payments, moving data, the link, tests, how to undo
 - [x] **High** `docs/OWNER-TODO.md`: what only you can do
 - [x] **Medium** Update the README (the AI Use Statement stays exactly as it is)
-- [ ] **High** One full check: lint, build, all tests, and a browser test of a whole purchase with a fake Stripe
-- [ ] **High** Push and open the PR, with the Chrome and phone checklist
+- [x] **High** One full check: lint, build, all tests, and a browser test of a whole purchase with a fake Stripe
+- [x] **High** Push and open the PR, with the Chrome and phone checklist
 - [ ] **STOP: you test**
 
 ---
