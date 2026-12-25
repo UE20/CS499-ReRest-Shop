@@ -96,6 +96,13 @@ npm run dev
 
 Then open http://localhost:5174/shop/
 
+**Try it on a phone** (same Wi-Fi as the computer, only at home)
+```
+npm run build
+PORT=3001 SITE_URL=http://$(ipconfig getifaddr en0):3001 npm run server:fake
+```
+Stop the other server first. Then `ipconfig getifaddr en0` shows the number for the phone: open `http://THAT-NUMBER:3001/shop/`
+
 | Command | What it does |
 |---|---|
 | `npm run server` | Runs the shop server. Without Stripe keys, checkout says "Payments are not set up yet." |

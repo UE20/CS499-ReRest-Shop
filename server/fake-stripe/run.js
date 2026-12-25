@@ -13,7 +13,8 @@ import { fakeStripePage } from './page.js';
 
 requireLocalDatabase(settings.databaseUrl, 'The pretend Stripe');
 
-const server = 'http://localhost:' + settings.port;
+// The same computer name as the site, so a phone on the same Wi-Fi can open the pretend payment page too.
+const server = 'http://' + new URL(settings.siteUrl).hostname + ':' + settings.port;
 const fake = makeFakeStripe(server + '/fake-stripe/');
 
 const app = express();
