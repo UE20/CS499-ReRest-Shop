@@ -1,0 +1,67 @@
+// Protection for the whole API: safe headers, no requests from other websites, and limits.
+
+import helmet from 'helmet';
+import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
+import settings from './settings.js';
+import { clean } from '../shared/validate.js';
+
+const MINUTE = 60 * 1000;
+
+// Headers that tell the browser to be strict.
+// HSTS (always use https) is only for the shop's own address and not for its subdomains,
+// because the shop shares its domain with ReRest.
+export const securityHeaders = helmet({
+  strictTransportSecurity: settings.siteUrl.startsWith('https://')
+    ? { maxAge: 180 * 24 * 60 * 60, includeSubDomains: false }
+    : false,
+});
+
+// The answers are about one person or change often, so nobody should keep a copy.
+export function neverCache(req, res, next) {
+  res.set('Cache-Control', 'no-store');
+  next();
+}
+
+// Every change (POST, PUT, PATCH, DELETE) must come from our own site.
+// Browsers always say where such a request comes from, and a website cannot fake it.
+// We also send no CORS headers at all, so other websites cannot read our answers.
+export function onlyFromOurSite(req, res, next) {
+  const onlyReads = ['GET', 'HEAD', 'OPTIONS'].includes(req.method);
+  if (!onlyReads && req.get('origin') !== settings.siteUrl) {
+    return res.status(403).json({ message: 'This request did not come from the shop. Please open the shop and try again.' });
+  }
+  next();
+}
+
+// ---------- Limits ----------
+// The counts are kept in memory, so they start again when the server restarts.
+
+function makeLimit(options) {
+  return rateLimit({
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: { message: 'Too many tries. Please wait a few minutes and try again.' },
+    ...options,
+  });
+}
+
+// 10 wrong passwords for one email from one address in 15 minutes. Right ones do not count.
+export const signInLimit = makeLimit({
+  windowMs: 15 * MINUTE,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => ipKeyGenerator(req.ip) + ' ' + clean((req.body || {}).email).toLowerCase(),
+});
+
+// 100 wrong tries from one address, whatever the email. It is high because
+// many people can share one address, like on campus Wi-Fi.
+export const signInAddressLimit = makeLimit({ windowMs: 15 * MINUTE, limit: 100, skipSuccessfulRequests: true });
+
+export const signUpLimit = makeLimit({ windowMs: 60 * MINUTE, limit: 20 });
+
+// Per person, because checkout needs a signed-in account.
+export const checkoutLimit = makeLimit({
+  windowMs: 10 * MINUTE,
+  limit: 20,
+  keyGenerator: (req) => 'user ' + req.shopUser.id,
+});

@@ -1,100 +1,142 @@
-// API tests for ReRest Shop. Run them with "npm test".
+// The shop's API: products, input checks and orders. Run all tests with "npm test".
 // supertest sends requests straight to the app, so the server does not need to be running.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import request from 'supertest';
-import { database } from './helpers.js';
+import { database, pool, visitor, signedIn, testAddress } from './helpers.js';
 
 const { default: app } = await import('../app.js');
 await database.migrate();
 await database.seedProducts();
-await database.addDemoData();
 
 const API = '/shop/api';
+const guest = visitor(app);
+const admin = await signedIn(app, 'admin');
+const buyer = await signedIn(app);
+const kit = { name: 'Test Kit', category: 'Hygiene kits', priceCents: 1200, stock: 3 };
 
-test('GET /api/products returns 200 and a list of products', async () => {
-  const res = await request(app).get(API + '/products');
+test('everyone can see the products, with prices in cents', async () => {
+  const list = await guest.get(API + '/products');
+  assert.equal(list.status, 200);
+  assert.equal(list.body.length, 8);
+  assert.equal(list.body[0].priceCents, 1800);
 
-  assert.equal(res.status, 200);
-  assert.ok(Array.isArray(res.body));
-  assert.ok(res.body.length > 0);
-  assert.ok(res.body[0].name);
+  const missing = await guest.get(API + '/products/99999');
+  assert.equal(missing.status, 404);
+  assert.equal(missing.body.message, 'Product not found.');
 });
 
-test('GET /api/products/99999 returns 404', async () => {
-  const res = await request(app).get(API + '/products/99999');
+test('an admin adds, edits and deletes a product', async () => {
+  const added = await admin.post(API + '/admin/products').send({ ...kit, includes: ['1 pouch', ' '] });
+  assert.equal(added.status, 201);
+  assert.deepEqual(added.body.includes, ['1 pouch']);
 
-  assert.equal(res.status, 404);
-  assert.equal(res.body.message, 'Product not found.');
+  const path = API + '/admin/products/' + added.body.id;
+  assert.equal((await admin.put(path).send({ ...kit, priceCents: 2150 })).body.priceCents, 2150);
+  assert.equal((await guest.get(API + '/products/' + added.body.id)).body.priceCents, 2150);
+  assert.equal((await admin.delete(path)).status, 200);
+  assert.equal((await admin.put(path).send(kit)).status, 404);
 });
 
-test('POST /api/products with a price of -5 returns 400', async () => {
-  const res = await request(app).post(API + '/products').send({
-    name: 'Test Kit',
-    category: 'Hygiene kits',
-    priceCents: -500,
-    stock: 3,
-  });
-
-  assert.equal(res.status, 400);
-  assert.match(res.body.message, /Price/);
-
-  // Make sure it was not saved.
-  const list = await request(app).get(API + '/products');
-  assert.ok(!list.body.some((product) => product.name === 'Test Kit'));
+test('a product with wrong values is refused and not saved', async () => {
+  const wrong = [
+    { priceCents: -500 },
+    { priceCents: 0 },
+    { priceCents: 12.5 },
+    { priceCents: '1200' },
+    { priceCents: undefined },
+    { stock: -1 },
+    { stock: 1.5 },
+    { category: 'Cars' },
+    { name: 'x' },
+    { name: 'x'.repeat(81) },
+    { description: 'x'.repeat(2001) },
+    { image: 'javascript:alert(1)' },
+    { image: 'http://example.com/a.jpg' },
+    { includes: 'not a list' },
+    { includes: [5] },
+  ];
+  for (const change of wrong) {
+    const res = await admin.post(API + '/admin/products').send({ ...kit, ...change });
+    assert.equal(res.status, 400, JSON.stringify(change).slice(0, 60));
+    assert.ok(res.body.message.length > 5);
+  }
+  assert.equal((await guest.get(API + '/products')).body.length, 8);
 });
 
-test('POST /api/auth/signup with a bad email returns 400', async () => {
-  const res = await request(app).post(API + '/auth/signup').send({
-    name: 'Test User',
-    email: 'not-an-email',
-    password: 'test1234',
-  });
-
-  assert.equal(res.status, 400);
-  assert.match(res.body.message, /valid email/);
+test('strange requests get a clear answer, never a server error', async () => {
+  const cases = [
+    [guest.get(API + '/products/99999999999'), 404],
+    [guest.get(API + '/products/1e3'), 404],
+    [guest.get(API + '/products/-1'), 404],
+    [guest.get(API + '/products/%E0%A4%A'), 400],
+    [guest.get(API + '/nothing-here'), 404],
+    [buyer.get(API + '/orders/99999999999'), 404],
+    [guest.post(API + '/auth/login').set('Content-Type', 'application/json').send('{broken'), 400],
+    [guest.post(API + '/auth/login').send({ email: 'a'.repeat(60000) }), 413],
+    [guest.post(API + '/auth/login').send([1, 2]), 400],
+    [guest.post(API + '/auth/login').send({ email: { a: 1 }, password: ['x'] }), 400],
+    [guest.post(API + '/auth/login'), 400],
+    [guest.post(API + '/auth/signup').send({ name: 'Ab\u0000', email: 'zero@example.com', password: 'travel123' }), 201],
+  ];
+  for (const [call, status] of cases) {
+    const res = await call;
+    assert.equal(res.status, status, res.req.method + ' ' + res.req.path.slice(0, 60));
+    assert.equal(/ at |node_modules|SELECT|error:/.test(res.text), false, 'no details for the visitor');
+  }
 });
 
-test('POST /api/auth/login with the demo customer returns 200 and no password_hash', async () => {
-  const res = await request(app).post(API + '/auth/login').send({
-    email: 'customer@example.com',
-    password: 'shop12345',
-  });
-
-  assert.equal(res.status, 200);
-  assert.equal(res.body.email, 'customer@example.com');
-  assert.equal(res.body.role, 'customer');
-  assert.equal(res.body.password_hash, undefined);
+test('an order uses the names and prices from the database', async () => {
+  const items = [{ productId: 5, quantity: 2, priceCents: 1, name: 'Cheap' }];
+  const res = await buyer.post(API + '/orders').send({ items, address: testAddress, userId: admin.user.id });
+  assert.equal(res.status, 201);
+  assert.equal(res.body.items[0].priceCents, 600);
+  assert.equal(res.body.items[0].name, 'Pocket Wipes');
+  assert.equal(res.body.customerEmail, buyer.user.email); // the userId in the request is ignored
+  assert.equal((await guest.get(API + '/products/5')).body.stock, 38);
 });
 
-test('PUT a new price, then GET the product shows the new price', async () => {
-  const before = await request(app).get(API + '/products/1');
-  const product = before.body;
-
-  const put = await request(app)
-    .put(API + '/products/1')
-    .send({ ...product, priceCents: 2150 });
-  assert.equal(put.status, 200);
-
-  const res = await request(app).get(API + '/products/1');
-  assert.equal(res.status, 200);
-  assert.equal(res.body.priceCents, 2150);
-
-  // Put the old price back so the shop data stays the same.
-  await request(app).put(API + '/products/1').send(product);
+test('wrong bags and addresses are refused', async () => {
+  const item = { productId: 5, quantity: 1 };
+  const wrong = [
+    { items: [], address: testAddress },
+    { items: [item, item], address: testAddress },
+    { items: [{ productId: 5, quantity: 0 }], address: testAddress },
+    { items: [{ productId: 5, quantity: -2 }], address: testAddress },
+    { items: [{ productId: 5, quantity: 1.5 }], address: testAddress },
+    { items: [{ productId: 5, quantity: 9999 }], address: testAddress },
+    { items: [{ productId: 6, quantity: 1 }], address: testAddress }, // out of stock
+    { items: [item] },
+    { items: [item], address: { ...testAddress, state: 'XX' } },
+    { items: [item], address: { ...testAddress, zip: '4772' } },
+    { items: [item], address: { ...testAddress, country: 'Canada' } },
+  ];
+  for (const body of wrong) {
+    assert.equal((await buyer.post(API + '/orders').send(body)).status, 400, JSON.stringify(body).slice(0, 80));
+  }
+  assert.equal((await guest.get(API + '/products/5')).body.stock, 38);
 });
 
 test('many buyers of the same two products at once all get a real answer', async () => {
   // This used to fail: the products were locked in a different order each time.
-  const address = { name: 'Test Buyer', street: '1 Main St', city: 'Town', state: 'IN', zip: '47722' };
-  const bags = Array.from({ length: 24 }, (_, i) => (i % 2 === 0 ? [4, 5] : [5, 4]));
+  const before = (await guest.get(API + '/products/4')).body.stock;
+  const bags = Array.from({ length: 16 }, (_, i) => (i % 2 === 0 ? [4, 5] : [5, 4]));
+  const buyers = [await signedIn(app), await signedIn(app)]; // two people, because one can only order 20 times
   const answers = await Promise.all(
-    bags.map((ids) =>
-      request(app).post(API + '/orders').send({ userId: 1, address, items: ids.map((id) => ({ productId: id, quantity: 1 })) }),
+    bags.map((ids, i) =>
+      buyers[i % 2].post(API + '/orders').send({ address: testAddress, items: ids.map((id) => ({ productId: id, quantity: 1 })) }),
     ),
   );
   assert.deepEqual([...new Set(answers.map((res) => res.status))], [201]);
-  const pouch = await request(app).get(API + '/products/4');
-  assert.equal(pouch.body.stock, 30 - 24);
+  assert.equal((await guest.get(API + '/products/4')).body.stock, before - 16);
+});
+
+test('only a paid order can be marked as shipped', async () => {
+  const order = await pool.query(`INSERT INTO orders (user_id, status) VALUES ($1, 'pending') RETURNING id`, [buyer.user.id]);
+  const path = API + '/admin/orders/' + order.rows[0].id;
+  assert.equal((await admin.patch(path).send({ status: 'shipped' })).status, 400);
+  assert.equal((await admin.patch(path).send({ status: 'pending' })).status, 400);
+  await pool.query(`UPDATE orders SET status = 'paid' WHERE id = $1`, [order.rows[0].id]);
+  assert.equal((await admin.patch(path).send({ status: 'shipped' })).body.status, 'shipped');
+  assert.equal((await admin.patch(API + '/admin/orders/999999').send({ status: 'shipped' })).status, 404);
 });

@@ -8,6 +8,7 @@ import crypto from 'crypto';
 import { after } from 'node:test';
 import dotenv from 'dotenv';
 import pg from 'pg';
+import request from 'supertest';
 import { requireLocalDatabase } from '../local-only.js';
 
 dotenv.config({ path: import.meta.dirname + '/../.env', quiet: true });
@@ -34,6 +35,7 @@ await runOnServer('CREATE DATABASE ' + testDatabase + ' TEMPLATE template0');
 
 // The app reads DATABASE_URL when it is imported, so set it before the imports below.
 process.env.DATABASE_URL = withDatabase(testDatabase);
+process.env.SITE_URL = 'http://shop.test';
 export const { default: pool, databaseOptions } = await import('../db.js');
 
 const connected = await pool.query('SELECT current_database() AS name');
@@ -50,3 +52,25 @@ after(async () => {
   await pool.end();
   await runOnServer('DROP DATABASE ' + testDatabase + ' WITH (FORCE)');
 });
+
+// A visitor of the shop: keeps cookies and says it comes from the shop, like a browser does.
+export function visitor(app) {
+  return request.agent(app).set('Origin', process.env.SITE_URL);
+}
+
+// A visitor who is signed in with a new account. role is 'customer' or 'admin'.
+export async function signedIn(app, role = 'customer') {
+  const agent = visitor(app);
+  const email = role + '-' + crypto.randomBytes(6).toString('hex') + '@example.com';
+  const res = await agent.post('/shop/api/auth/signup').send({ name: 'Test Person', email: email, password: 'travel123' });
+  if (res.status !== 201) {
+    throw new Error('Could not make a test account: ' + res.body.message);
+  }
+  if (role === 'admin') {
+    await database.makeAdmin(email);
+  }
+  agent.user = { ...res.body.user, role: role };
+  return agent;
+}
+
+export const testAddress = { name: 'Test Buyer', street: '1 Main St', apt: '', city: 'Town', state: 'IN', zip: '47722' };
