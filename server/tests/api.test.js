@@ -7,6 +7,10 @@ import assert from 'node:assert/strict';
 import request from 'supertest';
 import app from '../app.js';
 import pool from '../db.js';
+import { requireLocalDatabase } from '../local-only.js';
+
+// Stop here if this is not a database on this computer.
+requireLocalDatabase(process.env.DATABASE_URL, 'npm test');
 
 // Close the database connections at the end, or the test run would not finish.
 after(async () => {

@@ -7,7 +7,7 @@
     "dev": "vite",
     "server": "node server/index.js",
     "db:setup": "node server/sql/setup.js",
-    "test": "npm run db:setup && node --test server/tests/api.test.js",
+    "test": "npm run db:setup && node --test 'server/tests/*.test.js'",
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",

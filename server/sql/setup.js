@@ -4,12 +4,21 @@
 import fs from 'fs';
 import dotenv from 'dotenv';
 import pg from 'pg';
+import { requireLocalDatabase } from '../local-only.js';
 
 // server/.env is one folder up from this file.
 dotenv.config({ path: import.meta.dirname + '/../.env', quiet: true });
 
 if (!process.env.DATABASE_URL) {
   console.error('DATABASE_URL is missing. Copy server/.env.example to server/.env first.');
+  process.exit(1);
+}
+
+// schema.sql deletes the old tables, so this must never run on the real store.
+try {
+  requireLocalDatabase(process.env.DATABASE_URL, 'db:setup');
+} catch (error) {
+  console.error(error.message);
   process.exit(1);
 }
 
