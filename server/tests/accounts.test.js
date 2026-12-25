@@ -3,9 +3,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
-import { database, pool, visitor, signedIn, testAddress } from './helpers.js';
+import { database, pool, visitor, signedIn, clickPay } from './helpers.js';
+import { makeFakeStripe } from '../fake-stripe/client.js';
 
-const { default: app } = await import('../app.js');
+const { createApp } = await import('../app.js');
+const app = createApp(makeFakeStripe());
 const { default: adminRoutes } = await import('../routes/admin.js');
 const { default: orderRoutes } = await import('../routes/orders.js');
 await database.migrate();
@@ -38,18 +40,21 @@ test('every order route needs a signed-in person', async () => {
   for (const { method, path } of listRoutes(orderRoutes)) {
     assert.equal((await guest[method](API + '/orders' + path)).status, 401, method + ' ' + path);
   }
+  assert.equal((await clickPay(guest, [[7, 1]])).status, 401);
+  assert.equal((await guest.post(API + '/checkout/1/cancel')).status, 401);
 });
 
 test('buyers see only their own orders', async () => {
-  const made = await buyer.post(API + '/orders').send({ items: [{ productId: 7, quantity: 1 }], address: testAddress });
-  const path = API + '/orders/' + made.body.id;
+  const made = await clickPay(buyer, [[7, 1]]);
+  const path = API + '/orders/' + made.body.orderId;
 
   assert.equal((await buyer.get(path)).status, 200);
   assert.equal((await otherBuyer.get(path)).status, 404);
+  assert.equal((await otherBuyer.post(API + '/checkout/' + made.body.orderId + '/cancel')).status, 404);
   assert.deepEqual((await otherBuyer.get(API + '/orders')).body, []);
   // The old ?email= trick shows nothing
   assert.deepEqual((await otherBuyer.get(API + '/orders').query({ email: buyer.user.email })).body, []);
-  assert.equal((await admin.get(API + '/admin/orders/' + made.body.id)).body.customerEmail, buyer.user.email);
+  assert.equal((await admin.get(API + '/admin/orders/' + made.body.orderId)).body.customerEmail, buyer.user.email);
 });
 
 test('the cookie is safe and only its hash is saved', async () => {

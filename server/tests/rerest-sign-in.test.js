@@ -27,7 +27,8 @@ process.env.REREST_API_URL = 'http://127.0.0.1:' + fakeReRest.address().port;
 const { default: settings } = await import('../settings.js');
 settings.authMode = 'rerest';
 settings.rerestApiUrl = process.env.REREST_API_URL;
-const { default: app } = await import('../app.js');
+const { createApp } = await import('../app.js');
+const app = createApp(null);
 await database.migrate();
 
 const API = '/shop/api';

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "server": "node server/index.js",
+    "server:fake": "node server/fake-stripe/run.js",
     "db:setup": "node server/sql/run.js setup",
     "db:migrate": "node server/sql/run.js migrate",
     "db:seed": "node server/sql/run.js seed",

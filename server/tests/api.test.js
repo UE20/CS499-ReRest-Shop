@@ -1,11 +1,12 @@
-// The shop's API: products, input checks and orders. Run all tests with "npm test".
+// The shop's API: products, input checks and the admin's order status. Run all tests with "npm test".
 // supertest sends requests straight to the app, so the server does not need to be running.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { database, pool, visitor, signedIn, testAddress } from './helpers.js';
+import { database, pool, visitor, signedIn } from './helpers.js';
 
-const { default: app } = await import('../app.js');
+const { createApp } = await import('../app.js');
+const app = createApp(null); // no Stripe keys
 await database.migrate();
 await database.seedProducts();
 
@@ -84,51 +85,6 @@ test('strange requests get a clear answer, never a server error', async () => {
     assert.equal(res.status, status, res.req.method + ' ' + res.req.path.slice(0, 60));
     assert.equal(/ at |node_modules|SELECT|error:/.test(res.text), false, 'no details for the visitor');
   }
-});
-
-test('an order uses the names and prices from the database', async () => {
-  const items = [{ productId: 5, quantity: 2, priceCents: 1, name: 'Cheap' }];
-  const res = await buyer.post(API + '/orders').send({ items, address: testAddress, userId: admin.user.id });
-  assert.equal(res.status, 201);
-  assert.equal(res.body.items[0].priceCents, 600);
-  assert.equal(res.body.items[0].name, 'Pocket Wipes');
-  assert.equal(res.body.customerEmail, buyer.user.email); // the userId in the request is ignored
-  assert.equal((await guest.get(API + '/products/5')).body.stock, 38);
-});
-
-test('wrong bags and addresses are refused', async () => {
-  const item = { productId: 5, quantity: 1 };
-  const wrong = [
-    { items: [], address: testAddress },
-    { items: [item, item], address: testAddress },
-    { items: [{ productId: 5, quantity: 0 }], address: testAddress },
-    { items: [{ productId: 5, quantity: -2 }], address: testAddress },
-    { items: [{ productId: 5, quantity: 1.5 }], address: testAddress },
-    { items: [{ productId: 5, quantity: 9999 }], address: testAddress },
-    { items: [{ productId: 6, quantity: 1 }], address: testAddress }, // out of stock
-    { items: [item] },
-    { items: [item], address: { ...testAddress, state: 'XX' } },
-    { items: [item], address: { ...testAddress, zip: '4772' } },
-    { items: [item], address: { ...testAddress, country: 'Canada' } },
-  ];
-  for (const body of wrong) {
-    assert.equal((await buyer.post(API + '/orders').send(body)).status, 400, JSON.stringify(body).slice(0, 80));
-  }
-  assert.equal((await guest.get(API + '/products/5')).body.stock, 38);
-});
-
-test('many buyers of the same two products at once all get a real answer', async () => {
-  // This used to fail: the products were locked in a different order each time.
-  const before = (await guest.get(API + '/products/4')).body.stock;
-  const bags = Array.from({ length: 16 }, (_, i) => (i % 2 === 0 ? [4, 5] : [5, 4]));
-  const buyers = [await signedIn(app), await signedIn(app)]; // two people, because one can only order 20 times
-  const answers = await Promise.all(
-    bags.map((ids, i) =>
-      buyers[i % 2].post(API + '/orders').send({ address: testAddress, items: ids.map((id) => ({ productId: id, quantity: 1 })) }),
-    ),
-  );
-  assert.deepEqual([...new Set(answers.map((res) => res.status))], [201]);
-  assert.equal((await guest.get(API + '/products/4')).body.stock, before - 16);
 });
 
 test('only a paid order can be marked as shipped', async () => {

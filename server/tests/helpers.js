@@ -7,6 +7,7 @@
 import crypto from 'crypto';
 import { after } from 'node:test';
 import dotenv from 'dotenv';
+import bcrypt from 'bcryptjs';
 import pg from 'pg';
 import request from 'supertest';
 import { requireLocalDatabase } from '../local-only.js';
@@ -58,19 +59,42 @@ export function visitor(app) {
   return request.agent(app).set('Origin', process.env.SITE_URL);
 }
 
+// Every test account has this password.
+const passwordHash = bcrypt.hashSync('travel123', 10);
+
 // A visitor who is signed in with a new account. role is 'customer' or 'admin'.
+// The account goes straight into the test database, because the shop only allows a few sign-ups per hour.
 export async function signedIn(app, role = 'customer') {
-  const agent = visitor(app);
   const email = role + '-' + crypto.randomBytes(6).toString('hex') + '@example.com';
-  const res = await agent.post('/shop/api/auth/signup').send({ name: 'Test Person', email: email, password: 'travel123' });
-  if (res.status !== 201) {
-    throw new Error('Could not make a test account: ' + res.body.message);
-  }
-  if (role === 'admin') {
-    await database.makeAdmin(email);
-  }
-  agent.user = { ...res.body.user, role: role };
+  const added = await pool.query(
+    'INSERT INTO users (name, email, password_hash, role) VALUES ($1, $2, $3, $4) RETURNING id, name, email, role',
+    ['Test Person', email, passwordHash, role],
+  );
+  const user = added.rows[0];
+
+  const token = crypto.randomBytes(32).toString('hex');
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  await pool.query(`INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, NOW() + INTERVAL '1 day')`, [
+    tokenHash,
+    user.id,
+  ]);
+
+  const agent = visitor(app);
+  agent.jar.setCookie('shop_session=' + token + '; path=/shop', '127.0.0.1');
+  agent.user = user;
   return agent;
 }
 
 export const testAddress = { name: 'Test Buyer', street: '1 Main St', apt: '', city: 'Town', state: 'IN', zip: '47722' };
+
+export const newKey = () => crypto.randomBytes(16).toString('hex');
+
+// Clicks "Pay" for this bag. items is [[productId, quantity], ...]
+export function clickPay(agent, items, changes = {}) {
+  return agent.post('/shop/api/checkout').send({
+    items: items.map(([productId, quantity]) => ({ productId, quantity })),
+    address: testAddress,
+    checkoutKey: newKey(),
+    ...changes,
+  });
+}
