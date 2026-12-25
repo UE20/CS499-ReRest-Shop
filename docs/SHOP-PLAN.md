@@ -142,15 +142,15 @@ They are fine on your computer, but must never exist in the real store, because 
 - [x] **High** Tests: guest, buyer, other buyer and admin on every route
 
 ### Step 4. Payments (Stripe test mode)
-- [ ] **High** One config file for shipping price and tax
-- [ ] **High** Without keys the shop runs and checkout says "Payments are not set up yet."
-- [ ] **High** Refuse live keys unless `ALLOW_LIVE_PAYMENTS=true`
-- [ ] **High** Pay: save a pending order, hold the stock for 30 minutes, open Stripe's page
-- [ ] **High** Always lock products in the same order (fixes the failed orders)
-- [ ] **High** Signed webhook marks the order paid. The success page only waits and shows the result
-- [ ] **High** Canceled, expired and failed: give the stock back once, keep the bag
-- [ ] **High** Refunded, the same webhook twice, double click on Pay, two people and the last item
-- [ ] **High** Tests for all of these with a fake Stripe, no keys
+- [x] **High** One config file for shipping price and tax
+- [x] **High** Without keys the shop runs and checkout says "Payments are not set up yet."
+- [x] **High** Refuse live keys unless `ALLOW_LIVE_PAYMENTS=true`
+- [x] **High** Pay: save a pending order, hold the stock for 30 minutes, open Stripe's page
+- [x] **High** Always lock products in the same order (fixes the failed orders)
+- [x] **High** Signed webhook marks the order paid. The success page only waits and shows the result
+- [x] **High** Canceled, expired and failed: give the stock back once, keep the bag
+- [x] **High** Refunded, the same webhook twice, double click on Pay, two people and the last item
+- [x] **High** Tests for all of these with a fake Stripe, no keys
 - [ ] **STOP: you test**
 
 ### Step 5. Complete the store
@@ -158,6 +158,7 @@ They are fine on your computer, but must never exist in the real store, because 
 - [ ] **High** Order done page, My orders, order details with tracking number
 - [ ] **High** Admin orders: paid, packed, shipped, delivered, refunded, and tracking number. An unpaid order can never be shipped
 - [ ] **High** Admin products: hide instead of delete, so nothing is lost
+- [ ] **High** Admin stock edits send the change (+5), not the new number, so they never overwrite a sale made at the same moment
 - [ ] **Medium** Low-stock warning and simple sales totals
 - [ ] **Medium** Product photos ready for Cloudinary, off without keys
 - [ ] **Medium** Emails (order received, shipped) ready for Resend, off without keys
