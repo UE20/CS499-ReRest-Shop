@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import Modal from '../../components/Modal';
-import { formatPrice } from '../../utils/price';
+import { formatPrice } from '../../../shared/money';
 import { deleteProduct } from '../../api';
 import { imageUrl } from '../../utils/imageUrl';
 
@@ -83,7 +83,7 @@ export default function AdminProductsPage({ products, loading, error, onNavigate
                   </div>
                 </td>
                 <td>{product.category}</td>
-                <td>{formatPrice(product.price)}</td>
+                <td>{formatPrice(product.priceCents)}</td>
                 <td>
                   {product.stock === 0 ? <span className="status status-out">Out of stock</span> : product.stock}
                 </td>

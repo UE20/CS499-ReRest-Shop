@@ -88,7 +88,7 @@ export default function App() {
         productId: line.productId,
         quantity: line.quantity,
         name: product.name,
-        price: product.price,
+        priceCents: product.priceCents,
         image: product.image,
         stock: product.stock,
       });

@@ -1,39 +1,60 @@
-// Money helpers used on several pages.
-// Same idea as price.js and tax.js in the modules practice: small functions
-// that we export here and import where we need them.
+// Money helpers for React and the server.
+// All money is in whole cents (1800 = $18.00), because decimals like 0.1 + 0.2 are not exact.
 
-export const FREE_SHIPPING_MIN = 75; // free standard shipping from $75
-export const SHIPPING_COST = 4;
-export const TAX_RATE = 0.07; // Indiana sales tax
+import {
+  SHIPPING_CENTS,
+  FREE_SHIPPING_MIN_CENTS,
+  TAX_PERCENT_BY_STATE,
+  TAX_ON_SHIPPING,
+} from './shop-config.js';
 
-// 18 -> "$18.00"
-export function formatPrice(amount) {
-  return '$' + amount.toFixed(2);
+// 1800 -> "$18.00"
+export function formatPrice(cents) {
+  return '$' + (cents / 100).toFixed(2);
 }
 
-// Adds up price x quantity for every line.
-// Works for bag lines and for order items.
+// "18" or "18.5" or "18.50" -> 1800, 1850, 1850. Anything else -> null.
+export function dollarsToCents(text) {
+  if (!/^\d+(\.\d{1,2})?$/.test(String(text).trim())) {
+    return null;
+  }
+  return Math.round(Number(text) * 100);
+}
+
+// Adds up price x quantity for every line. Works for bag lines and order items.
 export function calculateSubtotal(lines) {
   let subtotal = 0;
   lines.forEach((line) => {
-    subtotal += line.price * line.quantity;
+    subtotal += line.priceCents * line.quantity;
   });
   return subtotal;
 }
 
-export function calculateShipping(subtotal) {
-  if (subtotal >= FREE_SHIPPING_MIN) {
-    return 0;
-  }
-  return SHIPPING_COST;
+export function calculateShipping(subtotalCents) {
+  return subtotalCents >= FREE_SHIPPING_MIN_CENTS ? 0 : SHIPPING_CENTS;
 }
 
-// Rounded to cents, so we never show something like $1.2600000000000002
-export function calculateTax(subtotal) {
-  return Math.round(subtotal * TAX_RATE * 100) / 100;
+// state is the 2 letter code of the delivery address. States that are not in the list pay no tax.
+export function calculateTax(subtotalCents, shippingCents, state) {
+  const percent = TAX_PERCENT_BY_STATE[state] || 0;
+  const taxedCents = TAX_ON_SHIPPING ? subtotalCents + shippingCents : subtotalCents;
+  return Math.round((taxedCents * percent) / 100);
+}
+
+// Every amount of one order. The server uses this for the real order, React only to show it.
+export function calculateTotals(lines, state) {
+  const subtotalCents = calculateSubtotal(lines);
+  const shippingCents = calculateShipping(subtotalCents);
+  const taxCents = calculateTax(subtotalCents, shippingCents, state);
+  return {
+    subtotalCents: subtotalCents,
+    shippingCents: shippingCents,
+    taxCents: taxCents,
+    totalCents: subtotalCents + shippingCents + taxCents,
+  };
 }
 
 // How much more the customer needs to add to get free shipping.
-export function amountLeftForFreeShipping(subtotal) {
-  return Math.max(FREE_SHIPPING_MIN - subtotal, 0);
+export function amountLeftForFreeShipping(subtotalCents) {
+  return Math.max(FREE_SHIPPING_MIN_CENTS - subtotalCents, 0);
 }

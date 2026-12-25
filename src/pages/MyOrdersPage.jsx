@@ -1,7 +1,7 @@
 // "My orders": every order of the signed-in customer.
 // The orders come from GET /api/orders?email=...
 import { useState, useEffect } from 'react';
-import { formatPrice } from '../utils/price';
+import { formatPrice } from '../../shared/money';
 import { statusLabels, getOrderTotal } from '../utils/orderHelpers';
 import { getMyOrders } from '../api';
 

@@ -1,5 +1,4 @@
-// The 50 US states and DC, for the State box in checkout and the address check.
-// server/states.js has a copy of this list for the API.
+// The 50 US states and DC. Used by the checkout form and by the server.
 
 export const states = [
   { code: 'AL', name: 'Alabama' },

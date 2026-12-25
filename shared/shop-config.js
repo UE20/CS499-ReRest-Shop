@@ -1,0 +1,22 @@
+// The shop's own rules in one place: its path, shipping prices and sales tax.
+// React and the server both read this file, so they always agree.
+// The site address is not here. It is SITE_URL in server/.env.
+
+// The shop lives under this path, like example.com/shop
+export const BASE_PATH = '/shop';
+
+// ---------- Shipping (in cents) ----------
+export const SHIPPING_CENTS = 400; // $4.00
+export const FREE_SHIPPING_MIN_CENTS = 7500; // free from $75.00
+
+// ---------- Sales tax ----------
+// The owner has not decided yet, so no tax is charged.
+// While TAX_DECIDED is false the server refuses to take live payments.
+//
+// When you know the rules:
+// 1. add the percent for each state where you must collect tax, like { XX: 5 } for 5%
+// 2. set TAX_ON_SHIPPING
+// 3. change TAX_DECIDED to true
+export const TAX_DECIDED = false;
+export const TAX_PERCENT_BY_STATE = {};
+export const TAX_ON_SHIPPING = false;

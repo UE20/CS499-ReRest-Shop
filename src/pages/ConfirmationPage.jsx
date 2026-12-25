@@ -1,7 +1,7 @@
 // Shown after a payment goes through and the order is saved in the database.
 import SummaryRow from '../components/SummaryRow';
 import ShippingAddress from '../components/ShippingAddress';
-import { formatPrice } from '../utils/price';
+import { formatPrice } from '../../shared/money';
 import { getOrderSubtotal, getOrderTotal } from '../utils/orderHelpers';
 
 export default function ConfirmationPage({ order, onNavigate }) {
@@ -42,8 +42,8 @@ export default function ConfirmationPage({ order, onNavigate }) {
         {/* What was paid */}
         <aside className="summary-box">
           <SummaryRow label="Items" value={formatPrice(getOrderSubtotal(order))} />
-          <SummaryRow label="Shipping" value={order.shipping === 0 ? 'Free' : formatPrice(order.shipping)} />
-          <SummaryRow label="Tax" value={formatPrice(order.tax)} />
+          <SummaryRow label="Shipping" value={order.shippingCents === 0 ? 'Free' : formatPrice(order.shippingCents)} />
+          <SummaryRow label="Tax" value={formatPrice(order.taxCents)} />
           <SummaryRow label="Total paid" value={formatPrice(getOrderTotal(order))} isTotal />
         </aside>
       </div>

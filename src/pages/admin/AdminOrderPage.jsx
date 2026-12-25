@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import SummaryRow from '../../components/SummaryRow';
 import ShippingAddress from '../../components/ShippingAddress';
-import { formatPrice } from '../../utils/price';
+import { formatPrice } from '../../../shared/money';
 import { getOrderTotal } from '../../utils/orderHelpers';
 import { getOrder, updateOrderStatus } from '../../api';
 
@@ -58,8 +58,8 @@ export default function AdminOrderPage({ onNavigate }) {
   let shippingText = 'Not set yet';
   let taxText = 'Not set yet';
   if (!isPending) {
-    shippingText = order.shipping === 0 ? 'Free' : formatPrice(order.shipping);
-    taxText = formatPrice(order.tax);
+    shippingText = order.shippingCents === 0 ? 'Free' : formatPrice(order.shippingCents);
+    taxText = formatPrice(order.taxCents);
   }
 
   // Save the new status in the database and show a short message.
@@ -100,7 +100,7 @@ export default function AdminOrderPage({ onNavigate }) {
           <SummaryRow
             key={item.name}
             label={item.name + ' × ' + item.quantity}
-            value={formatPrice(item.price * item.quantity)}
+            value={formatPrice(item.priceCents * item.quantity)}
           />
         ))}
         <SummaryRow label="Shipping" value={shippingText} />

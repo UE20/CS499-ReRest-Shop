@@ -2,10 +2,11 @@
 // Add sends POST /api/products and Edit sends PUT /api/products/:id.
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import { categories } from '../../data/products';
+import { categories } from '../../../shared/categories';
 import { getProduct, createProduct, updateProduct } from '../../api';
 import { imageUrl } from '../../utils/imageUrl';
-import { checkProduct } from '../../utils/validate';
+import { dollarsToCents } from '../../../shared/money';
+import { checkProduct } from '../../../shared/validate';
 
 // The page: on /admin/products/3/edit it loads product 3 first,
 // on /admin/products/new it shows an empty form right away.
@@ -62,7 +63,7 @@ function ProductForm({ product, onSaved, onCancel }) {
   const [summary, setSummary] = useState(isEditing ? product.summary : '');
   const [description, setDescription] = useState(isEditing ? product.description : '');
   const [category, setCategory] = useState(isEditing ? product.category : '');
-  const [price, setPrice] = useState(isEditing ? String(product.price) : '');
+  const [price, setPrice] = useState(isEditing ? (product.priceCents / 100).toFixed(2) : '');
   const [stock, setStock] = useState(isEditing ? String(product.stock) : '');
   const [image, setImage] = useState(isEditing ? product.image : '');
   const [includesText, setIncludesText] = useState(isEditing ? product.includes.join('\n') : '');
@@ -76,14 +77,6 @@ function ProductForm({ product, onSaved, onCancel }) {
     event.preventDefault();
     setError('');
 
-    // Check the form before saving. The server checks it again.
-    // price and stock are still text here, so "12.345" or an empty box is caught.
-    const problem = checkProduct({ name, category, price, stock, image });
-    if (problem) {
-      setError(problem);
-      return;
-    }
-
     // Turn the text box into a list: one item per line, empty lines skipped.
     const includes = includesText
       .split('\n')
@@ -95,11 +88,18 @@ function ProductForm({ product, onSaved, onCancel }) {
       summary: summary.trim(),
       description: description.trim(),
       category: category,
-      price: Number(price), // inputs give us text, so turn these into numbers
-      stock: Number(stock),
+      priceCents: dollarsToCents(price), // "18.50" becomes 1850, a wrong price becomes null
+      stock: stock.trim() === '' ? null : Number(stock), // inputs give us text
       image: image.trim(),
       includes: isKit ? includes : [],
     };
+
+    // Check the form before saving. The server checks it again.
+    const problem = checkProduct(productData);
+    if (problem) {
+      setError(problem);
+      return;
+    }
 
     // Send it to the server. The database gives new products an id.
     setIsSaving(true);

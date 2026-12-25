@@ -3,9 +3,24 @@
 
 import express from 'express';
 import pool from '../db.js';
-import { checkProduct, clean } from '../validate.js';
+import { checkProduct, clean } from '../../shared/validate.js';
 
 const router = express.Router();
+
+// One product in the shape React uses.
+function productFromRow(row) {
+  return {
+    id: row.id,
+    name: row.name,
+    category: row.category,
+    priceCents: row.price_cents,
+    stock: row.stock,
+    image: row.image,
+    summary: row.summary,
+    description: row.description,
+    includes: row.includes,
+  };
+}
 
 // The values for INSERT and UPDATE, in the same order as $1 to $8.
 // checkProduct has already run, and clean() trims the text.
@@ -13,12 +28,12 @@ function productValues(body) {
   return [
     clean(body.name),
     clean(body.category),
-    Number(body.price),
-    Number(body.stock),
+    body.priceCents,
+    body.stock,
     clean(body.image),
     clean(body.summary),
     clean(body.description),
-    (body.includes || []).map((item) => item.trim()).filter((item) => item !== ''),
+    (body.includes || []).map((item) => clean(item)).filter((item) => item !== ''),
   ];
 }
 
@@ -26,7 +41,7 @@ function productValues(body) {
 router.get('/', async (req, res, next) => {
   try {
     const result = await pool.query('SELECT * FROM products ORDER BY id');
-    res.json(result.rows);
+    res.json(result.rows.map(productFromRow));
   } catch (error) {
     next(error);
   }
@@ -44,7 +59,7 @@ router.get('/:id', async (req, res, next) => {
     if (result.rows.length === 0) {
       return res.status(404).json({ message: 'Product not found.' });
     }
-    res.json(result.rows[0]);
+    res.json(productFromRow(result.rows[0]));
   } catch (error) {
     next(error);
   }
@@ -59,12 +74,12 @@ router.post('/', async (req, res, next) => {
 
   try {
     const result = await pool.query(
-      `INSERT INTO products (name, category, price, stock, image, summary, description, includes)
+      `INSERT INTO products (name, category, price_cents, stock, image, summary, description, includes)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        RETURNING *`,
       productValues(req.body),
     );
-    res.status(201).json(result.rows[0]);
+    res.status(201).json(productFromRow(result.rows[0]));
   } catch (error) {
     next(error);
   }
@@ -84,7 +99,7 @@ router.put('/:id', async (req, res, next) => {
   try {
     const result = await pool.query(
       `UPDATE products
-       SET name = $1, category = $2, price = $3, stock = $4, image = $5,
+       SET name = $1, category = $2, price_cents = $3, stock = $4, image = $5,
            summary = $6, description = $7, includes = $8
        WHERE id = $9
        RETURNING *`,
@@ -93,7 +108,7 @@ router.put('/:id', async (req, res, next) => {
     if (result.rows.length === 0) {
       return res.status(404).json({ message: 'Product not found.' });
     }
-    res.json(result.rows[0]);
+    res.json(productFromRow(result.rows[0]));
   } catch (error) {
     next(error);
   }

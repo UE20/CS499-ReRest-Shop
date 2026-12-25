@@ -1,5 +1,5 @@
 // One product in a grid. Clicking the photo or the name opens the product page.
-import { formatPrice } from '../utils/price';
+import { formatPrice } from '../../shared/money';
 import { imageUrl } from '../utils/imageUrl';
 
 export default function ProductCard({ product, onOpen, onAddToBag }) {
@@ -27,7 +27,7 @@ export default function ProductCard({ product, onOpen, onAddToBag }) {
             {product.name}
           </button>
         </h3>
-        <span>{formatPrice(product.price)}</span>
+        <span>{formatPrice(product.priceCents)}</span>
       </div>
 
       <p className="product-card-summary">{product.summary}</p>

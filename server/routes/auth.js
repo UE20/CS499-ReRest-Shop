@@ -3,7 +3,7 @@
 import express from 'express';
 import bcrypt from 'bcryptjs';
 import pool from '../db.js';
-import { checkLogIn, checkSignUp, clean } from '../validate.js';
+import { checkLogIn, checkSignUp, clean } from '../../shared/validate.js';
 
 const router = express.Router();
 

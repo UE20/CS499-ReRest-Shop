@@ -3,9 +3,9 @@
 import { useState } from 'react';
 import Modal from './Modal';
 import SummaryRow from './SummaryRow';
-import { formatPrice, calculateSubtotal, calculateShipping, calculateTax } from '../utils/price';
-import { checkAddressFields, cleanAddress, findStateCode } from '../utils/validate';
-import { states } from '../data/states';
+import { formatPrice, calculateTotals } from '../../shared/money';
+import { checkAddressFields, cleanAddress, findStateCode } from '../../shared/validate';
+import { states } from '../../shared/states';
 
 // One labeled box with its own error message under it.
 // Any other props (value, placeholder, onChange...) go straight to the input.
@@ -47,12 +47,8 @@ export default function CheckoutModal({ lines, user, onPay, onCancel }) {
   const [isPaying, setIsPaying] = useState(false);
   const [error, setError] = useState('');
 
-  // Work out the money with the helpers in utils/price.js
-  // (the server works it out again from the database prices).
-  const subtotal = calculateSubtotal(lines);
-  const shipping = calculateShipping(subtotal);
-  const tax = calculateTax(subtotal);
-  const total = subtotal + shipping + tax;
+  // Work out the money to show it (the server works it out again from the database prices).
+  const totals = calculateTotals(lines, findStateCode(address.state));
 
   // Update one part of the address and hide its old message while the customer fixes it.
   function changeField(field, value) {
@@ -100,7 +96,7 @@ export default function CheckoutModal({ lines, user, onPay, onCancel }) {
         <AddressField
           field="name"
           label="Full name"
-          placeholder="Abdo Ey"
+          placeholder="First and last name"
           autoComplete="name"
           value={address.name}
           error={errors.name}
@@ -173,10 +169,10 @@ export default function CheckoutModal({ lines, user, onPay, onCancel }) {
 
         {/* Price breakdown */}
         <div className="summary-box">
-          <SummaryRow label="Subtotal" value={formatPrice(subtotal)} />
-          <SummaryRow label="Shipping" value={shipping === 0 ? 'Free' : formatPrice(shipping)} />
-          <SummaryRow label="Tax (7%)" value={formatPrice(tax)} />
-          <SummaryRow label="Total" value={formatPrice(total)} isTotal />
+          <SummaryRow label="Subtotal" value={formatPrice(totals.subtotalCents)} />
+          <SummaryRow label="Shipping" value={totals.shippingCents === 0 ? 'Free' : formatPrice(totals.shippingCents)} />
+          <SummaryRow label="Tax" value={formatPrice(totals.taxCents)} />
+          <SummaryRow label="Total" value={formatPrice(totals.totalCents)} isTotal />
         </div>
 
         {/* Errors from the server, like "Only 2 left" */}
@@ -188,7 +184,7 @@ export default function CheckoutModal({ lines, user, onPay, onCancel }) {
 
         <div className="modal-actions">
           <button className="btn btn-primary" type="submit" disabled={isPaying}>
-            {isPaying ? 'Placing your order...' : 'Pay ' + formatPrice(total)}
+            {isPaying ? 'Placing your order...' : 'Pay ' + formatPrice(totals.totalCents)}
           </button>
           <button className="btn btn-secondary" type="button" onClick={onCancel}>
             Cancel

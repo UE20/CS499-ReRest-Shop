@@ -2,15 +2,11 @@
 // Placing an order saves the order, its items and the new stock in one transaction.
 
 import express from 'express';
-import pool from '../db.js';
-import { checkAddress, cleanAddress } from '../validate.js';
+import pool, { inTransaction } from '../db.js';
+import { checkAddress, checkItems, cleanAddress } from '../../shared/validate.js';
+import { calculateTotals } from '../../shared/money.js';
 
 const router = express.Router();
-
-// Same numbers as src/utils/price.js
-const FREE_SHIPPING_MIN = 75;
-const SHIPPING_COST = 4;
-const TAX_RATE = 0.07;
 
 const STATUSES = ['pending', 'paid', 'shipped'];
 
@@ -64,15 +60,15 @@ async function loadOrders(whereText, values) {
     customerName: row.customer_name,
     customerEmail: row.customer_email,
     status: row.status,
-    shipping: row.shipping,
-    tax: row.tax,
+    shippingCents: row.shipping_cents,
+    taxCents: row.tax_cents,
     address: addressFromRow(row),
     items: itemResult.rows
       .filter((item) => item.order_id === row.id)
       .map((item) => ({
         productId: item.product_id,
         name: item.name,
-        price: item.price_at_purchase,
+        priceCents: item.price_cents,
         quantity: item.quantity,
       })),
   }));
@@ -121,98 +117,77 @@ router.post('/', async (req, res, next) => {
   if (!Number.isInteger(userId)) {
     return res.status(400).json({ message: 'Please sign in to place an order.' });
   }
-  if (!Array.isArray(items) || items.length === 0) {
-    return res.status(400).json({ message: 'Your bag is empty.' });
-  }
-  const seenIds = [];
-  for (const item of items) {
-    if (!item || !Number.isInteger(item.productId) || !Number.isInteger(item.quantity) || item.quantity < 1) {
-      return res.status(400).json({ message: 'Each item needs a product id and a quantity of 1 or more.' });
-    }
-    // Each product should be on one line only, so the stock check below is right.
-    if (seenIds.includes(item.productId)) {
-      return res.status(400).json({ message: 'Each product can only be in the order once.' });
-    }
-    seenIds.push(item.productId);
+  const itemsProblem = checkItems(items);
+  if (itemsProblem) {
+    return res.status(400).json({ message: itemsProblem });
   }
   const addressProblem = checkAddress(address);
   if (addressProblem) {
     return res.status(400).json({ message: addressProblem });
   }
 
-  // One client for the whole transaction, so all queries run together.
-  const client = await pool.connect();
   try {
-    await client.query('BEGIN');
-
-    const userResult = await client.query('SELECT id FROM users WHERE id = $1', [userId]);
-    if (userResult.rows.length === 0) {
-      throw httpError(404, 'Account not found. Please sign in again.');
-    }
-
-    // Look up each product. FOR UPDATE locks the row so two orders
-    // cannot buy the last item at the same time.
-    let subtotal = 0;
-    const lines = [];
-    for (const item of items) {
-      const productResult = await client.query('SELECT * FROM products WHERE id = $1 FOR UPDATE', [
-        item.productId,
-      ]);
-      const product = productResult.rows[0];
-      if (!product) {
-        throw httpError(404, 'A product in your bag is no longer available.');
-      }
-      if (product.stock < item.quantity) {
-        throw httpError(400, 'Only ' + product.stock + ' left of ' + product.name + '.');
-      }
-      // Use the price from the database, not from the browser.
-      subtotal += product.price * item.quantity;
-      lines.push({ product: product, quantity: item.quantity });
-    }
-
-    const shipping = subtotal >= FREE_SHIPPING_MIN ? 0 : SHIPPING_COST;
-    const tax = Math.round(subtotal * TAX_RATE * 100) / 100;
-
-    // The demo payment always goes through, so the order starts as paid.
-    // Each part of the address goes in its own column. No apt is saved as NULL.
-    const ship = cleanAddress(address);
-    const orderResult = await client.query(
-      `INSERT INTO orders (user_id, status, shipping, tax,
-                           ship_name, ship_street, ship_apt, ship_city, ship_state, ship_zip, ship_country)
-       VALUES ($1, 'paid', $2, $3, $4, $5, $6, $7, $8, $9, $10)
-       RETURNING id`,
-      [userId, shipping, tax, ship.name, ship.street, ship.apt || null, ship.city, ship.state, ship.zip, ship.country],
-    );
-    const orderId = orderResult.rows[0].id;
-
-    // Save each item and take it out of stock.
-    for (const line of lines) {
-      await client.query(
-        `INSERT INTO order_items (order_id, product_id, name, quantity, price_at_purchase)
-         VALUES ($1, $2, $3, $4, $5)`,
-        [orderId, line.product.id, line.product.name, line.quantity, line.product.price],
-      );
-      await client.query('UPDATE products SET stock = stock - $1 WHERE id = $2', [
-        line.quantity,
-        line.product.id,
-      ]);
-    }
-
-    await client.query('COMMIT');
-
+    const orderId = await inTransaction((client) => saveOrder(client, userId, items, cleanAddress(address)));
     const orders = await loadOrders('WHERE o.id = $1', [orderId]);
     res.status(201).json(orders[0]);
   } catch (error) {
-    // Something failed, so undo everything from this order.
-    await client.query('ROLLBACK');
     if (error.status) {
       return res.status(error.status).json({ message: error.message });
     }
     next(error);
-  } finally {
-    client.release();
   }
 });
+
+// Saves the order and its items and takes them out of stock. Runs inside one transaction.
+async function saveOrder(client, userId, items, ship) {
+  const userResult = await client.query('SELECT id FROM users WHERE id = $1', [userId]);
+  if (userResult.rows.length === 0) {
+    throw httpError(404, 'Account not found. Please sign in again.');
+  }
+
+  // FOR UPDATE locks each product, so two orders cannot buy the last item at the same time.
+  // Always in the same order (lowest id first): if two orders locked the same products
+  // in a different order, each would wait for the other forever.
+  const productIds = items.map((item) => item.productId);
+  const productResult = await client.query(
+    'SELECT id, name, price_cents, stock FROM products WHERE id = ANY($1) ORDER BY id FOR UPDATE',
+    [productIds],
+  );
+
+  // Use the names and prices from the database, never from the browser.
+  const lines = items.map((item) => {
+    const product = productResult.rows.find((row) => row.id === item.productId);
+    if (!product) {
+      throw httpError(404, 'A product in your bag is no longer available.');
+    }
+    if (product.stock < item.quantity) {
+      throw httpError(400, 'Only ' + product.stock + ' left of ' + product.name + '.');
+    }
+    return { productId: product.id, name: product.name, priceCents: product.price_cents, quantity: item.quantity };
+  });
+  const totals = calculateTotals(lines, ship.state);
+
+  // The demo payment always goes through, so the order starts as paid.
+  const orderResult = await client.query(
+    `INSERT INTO orders (user_id, status, shipping_cents, tax_cents,
+                         ship_name, ship_street, ship_apt, ship_city, ship_state, ship_zip, ship_country)
+     VALUES ($1, 'paid', $2, $3, $4, $5, $6, $7, $8, $9, $10)
+     RETURNING id`,
+    [userId, totals.shippingCents, totals.taxCents, ship.name, ship.street, ship.apt || null, ship.city, ship.state, ship.zip, ship.country],
+  );
+  const orderId = orderResult.rows[0].id;
+
+  // Save each item and take it out of stock.
+  for (const line of lines) {
+    await client.query(
+      `INSERT INTO order_items (order_id, product_id, name, quantity, price_cents)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [orderId, line.productId, line.name, line.quantity, line.priceCents],
+    );
+    await client.query('UPDATE products SET stock = stock - $1 WHERE id = $2', [line.quantity, line.productId]);
+  }
+  return orderId;
+}
 
 // PATCH /api/orders/:id  Body: { status: 'shipped' }
 router.patch('/:id', async (req, res, next) => {

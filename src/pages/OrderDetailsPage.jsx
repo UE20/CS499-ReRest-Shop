@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import SummaryRow from '../components/SummaryRow';
 import ShippingAddress from '../components/ShippingAddress';
-import { formatPrice } from '../utils/price';
+import { formatPrice } from '../../shared/money';
 import { statusLabels, getOrderSubtotal, getOrderTotal } from '../utils/orderHelpers';
 import { getOrder } from '../api';
 import { imageUrl } from '../utils/imageUrl';
@@ -76,7 +76,7 @@ export default function OrderDetailsPage({ user, products, onNavigate, onLoginCl
                   <p className="item-name">
                     {item.name} × {item.quantity}
                   </p>
-                  <p className="small muted">Item price at purchase: {formatPrice(item.price)}</p>
+                  <p className="small muted">Item price at purchase: {formatPrice(item.priceCents)}</p>
                 </div>
               </div>
             );
@@ -97,8 +97,8 @@ export default function OrderDetailsPage({ user, products, onNavigate, onLoginCl
           {/* Shipping and tax only show after payment */}
           {isPaid && (
             <>
-              <SummaryRow label="Shipping" value={order.shipping === 0 ? 'Free' : formatPrice(order.shipping)} />
-              <SummaryRow label="Tax" value={formatPrice(order.tax)} />
+              <SummaryRow label="Shipping" value={order.shippingCents === 0 ? 'Free' : formatPrice(order.shippingCents)} />
+              <SummaryRow label="Tax" value={formatPrice(order.taxCents)} />
             </>
           )}
           <SummaryRow label={isPaid ? 'Paid' : 'Total so far'} value={formatPrice(getOrderTotal(order))} isTotal />

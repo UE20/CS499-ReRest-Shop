@@ -1,7 +1,7 @@
 // "Your bag": the items in the bag and the order summary.
 import QuantityStepper from '../components/QuantityStepper';
 import SummaryRow from '../components/SummaryRow';
-import { formatPrice, calculateSubtotal, amountLeftForFreeShipping } from '../utils/price';
+import { formatPrice, calculateSubtotal, amountLeftForFreeShipping } from '../../shared/money';
 import { imageUrl } from '../utils/imageUrl';
 
 export default function BagPage({
@@ -58,7 +58,7 @@ export default function BagPage({
                 <button className="text-button bag-line-name" onClick={() => onNavigate('/product/' + line.productId)}>
                   {line.name}
                 </button>
-                <p className="small muted">{formatPrice(line.price)} each</p>
+                <p className="small muted">{formatPrice(line.priceCents)} each</p>
                 <QuantityStepper
                   value={line.quantity}
                   max={line.stock}
@@ -67,7 +67,7 @@ export default function BagPage({
               </div>
 
               <div className="bag-line-end">
-                <p className="bag-line-total">{formatPrice(line.price * line.quantity)}</p>
+                <p className="bag-line-total">{formatPrice(line.priceCents * line.quantity)}</p>
                 <button className="link-button" onClick={() => onRemove(line.productId)}>
                   Remove
                 </button>

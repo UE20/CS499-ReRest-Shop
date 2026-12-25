@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import QuantityStepper from '../components/QuantityStepper';
-import { formatPrice } from '../utils/price';
+import { formatPrice } from '../../shared/money';
 import { getProduct } from '../api';
 import { imageUrl } from '../utils/imageUrl';
 
@@ -76,7 +76,7 @@ export default function ProductPage({ onNavigate, onAddToBag }) {
         <div className="product-detail-info">
           <p className="eyebrow">{product.category}</p>
           <h1 className="product-title">{product.name}</h1>
-          <p className="product-price">{formatPrice(product.price)}</p>
+          <p className="product-price">{formatPrice(product.priceCents)}</p>
           <p className="muted">{product.description}</p>
 
           {/* In stock: quantity and Add to bag. Out of stock: disabled button */}

@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import ProductCard from '../components/ProductCard';
 import CategoryFilter from '../components/CategoryFilter';
-import { categories } from '../data/products';
+import { categories } from '../../shared/categories';
 
 export default function CatalogPage({ products, loading, error, onAddToBag, onNavigate }) {
   // These only matter on this page, so they live here and not in App.
@@ -21,9 +21,9 @@ export default function CatalogPage({ products, loading, error, onAddToBag, onNa
   // 2. Sort them. sort() changes the array it is called on,
   // so we copy the array first with [...visibleProducts].
   if (sortBy === 'price-low') {
-    visibleProducts = [...visibleProducts].sort((a, b) => a.price - b.price);
+    visibleProducts = [...visibleProducts].sort((a, b) => a.priceCents - b.priceCents);
   } else if (sortBy === 'price-high') {
-    visibleProducts = [...visibleProducts].sort((a, b) => b.price - a.price);
+    visibleProducts = [...visibleProducts].sort((a, b) => b.priceCents - a.priceCents);
   }
 
   // true when the products are loaded and there was no error

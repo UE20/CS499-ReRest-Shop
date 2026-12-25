@@ -2,9 +2,9 @@
 // ReRest account people use on the restroom finder.
 // The server checks the email and the hashed password in the database.
 import { useState } from 'react';
-import { demoUsers } from '../data/users';
+import { demoUsers } from '../../shared/demo-users';
 import { logIn, signUp } from '../api';
-import { checkLogIn, checkSignUp } from '../utils/validate';
+import { checkLogIn, checkSignUp } from '../../shared/validate';
 
 export default function SignInPage({ message, onSignIn }) {
   const [mode, setMode] = useState('signin'); // 'signin' or 'signup'
