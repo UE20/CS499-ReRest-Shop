@@ -4,16 +4,26 @@
 import fs from 'fs';
 import bcrypt from 'bcryptjs';
 import settings from '../settings.js';
-import { inTransaction } from '../db.js';
+import pool, { inTransaction } from '../db.js';
 import { requireLocalDatabase } from '../local-only.js';
 import { demoUsers } from '../../shared/demo-users.js';
 
 const MIGRATIONS_FOLDER = import.meta.dirname + '/migrations/';
 
+// The numbered files, in order.
+function migrationFiles() {
+  return fs.readdirSync(MIGRATIONS_FOLDER).filter((name) => name.endsWith('.sql')).sort();
+}
+
+// The files this database has not seen yet. The server checks this when it starts.
+export async function missingMigrations() {
+  const done = await pool.query('SELECT name FROM migrations');
+  return migrationFiles().filter((name) => !done.rows.some((row) => row.name === name));
+}
+
 // Runs every numbered file in "migrations" that this database has not seen yet, in order.
 // To change the tables later, add a new file with the next number. Never edit an old one.
 export async function migrate() {
-  const fileNames = fs.readdirSync(MIGRATIONS_FOLDER).filter((name) => name.endsWith('.sql')).sort();
   const newFiles = [];
 
   await inTransaction(async (client) => {
@@ -25,7 +35,7 @@ export async function migrate() {
     const done = await client.query('SELECT name FROM migrations');
     const doneNames = done.rows.map((row) => row.name);
 
-    for (const name of fileNames) {
+    for (const name of migrationFiles()) {
       if (!doneNames.includes(name)) {
         await client.query(fs.readFileSync(MIGRATIONS_FOLDER + name, 'utf8'));
         await client.query('INSERT INTO migrations (name) VALUES ($1)', [name]);

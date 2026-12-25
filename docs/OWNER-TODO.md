@@ -24,6 +24,25 @@ Nobody can decide or do these for you. Tick them off as you go: `[ ]` = to do, `
 - [ ] The contact email goes in `CONTACT_EMAIL` in `shared/shop-config.js`.
 - [ ] Ask the accountant one more thing: is sales tax counted before or after a discount? The shop counts it after.
 
+## Accounts only you can make
+
+Step by step in [`SETUP-KEYS.md`](./SETUP-KEYS.md). Keys only go in `server/.env`, never in a chat.
+
+- [ ] Stripe, test mode. Then buy something with a test card. So far payments were only tested with a pretend Stripe.
+- [ ] Neon, for the online database.
+- [ ] Resend, for the order emails. It needs your domain.
+- [ ] Cloudinary, for product photos. Until then they are saved on your computer.
+
+## Things to know
+
+- A refund is made in the Stripe dashboard. The shop then shows "Refunded", but the stock does not go up by itself. Change it in the admin when the item is back.
+- Free shipping counts the products **after** a discount, as in your Figma file.
+- A discount code cannot be edited. Turn it off and make a new one, so old orders stay clear.
+
+## In summer
+
+- [ ] Follow [`CONNECT-TO-REREST.md`](./CONNECT-TO-REREST.md), in its order.
+
 ## For class
 
 - [x] The submitted version is tagged `cs499-final` (commit `0e577d2`). Never move this tag.

@@ -81,3 +81,10 @@ test('SITE_URL is only an address', () => {
   assert.throws(() => readSettings({ SITE_URL: 'https://example.com/shop' }), /without \/shop/);
   assert.throws(() => readSettings({ SITE_URL: 'example.com' }), /SITE_URL/);
 });
+
+test('the server notices when the tables are older than the code', async () => {
+  await database.migrate();
+  assert.deepEqual(await database.missingMigrations(), []);
+  await pool.query("DELETE FROM migrations WHERE name LIKE '007%'"); // only in this throwaway database
+  assert.deepEqual(await database.missingMigrations(), ['007_hide_and_ship.sql']);
+});

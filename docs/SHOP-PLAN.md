@@ -175,7 +175,7 @@ They are fine on your computer, but must never exist in the real store, because 
 - [x] **High** Limit wrong tries
 - [x] **High** Checkout: "Have a discount code?", Apply, "You save $X", Remove
 - [x] **High** Admin page "Discount codes"
-- [ ] **Medium** Code and saved amount in My orders, the admin order page and the order email
+- [x] **Medium** Code and saved amount in My orders, the admin order page and the order email
 - [x] **Medium** One test code, only on a local database
 - [x] **High** Server tests for every rule, and a browser purchase with a code
 
@@ -203,12 +203,12 @@ They are fine on your computer, but must never exist in the real store, because 
 - [x] **Low** Footer links from Figma. No social icons until the accounts are real
 
 ### Step 7. Ready for summer
-- [ ] **High** `server/.env.example` with every setting explained in one line, no real values
-- [ ] **High** GitHub Actions: lint, build, tests
-- [ ] **High** `docs/SETUP-KEYS.md`: Neon, Stripe, Resend, Cloudinary, step by step
-- [ ] **High** `docs/CONNECT-TO-REREST.md`: rerests.com/shop, sign-in, live payments, moving data, the link, tests, how to undo
-- [ ] **High** `docs/OWNER-TODO.md`: what only you can do
-- [ ] **Medium** Update the README (the AI Use Statement stays exactly as it is)
+- [x] **High** `server/.env.example` with every setting explained in one line, no real values
+- [x] **High** GitHub Actions: lint, build, tests
+- [x] **High** `docs/SETUP-KEYS.md`: Neon, Stripe, Resend, Cloudinary, step by step
+- [x] **High** `docs/CONNECT-TO-REREST.md`: rerests.com/shop, sign-in, live payments, moving data, the link, tests, how to undo
+- [x] **High** `docs/OWNER-TODO.md`: what only you can do
+- [x] **Medium** Update the README (the AI Use Statement stays exactly as it is)
 - [ ] **High** One full check: lint, build, all tests, and a browser test of a whole purchase with a fake Stripe
 - [ ] **High** Push and open the PR, with the Chrome and phone checklist
 - [ ] **STOP: you test**

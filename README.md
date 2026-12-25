@@ -8,14 +8,14 @@ My Milestone 1 proposal and wireframes are in [`MILESTONE-1.md`](./MILESTONE-1.m
 ---
 
 ## <mark>1. About</mark>
-ReRest Shop is the online store for **ReRest**, my restroom finder website. It sells hygiene kits, travel bags, wipes and sanitizer. Customers can browse the products, add them to a bag, sign in and place an order. The admin can add, edit and delete products and mark orders as shipped.
+ReRest Shop is the online store for **ReRest**, my restroom finder website. It sells hygiene kits, travel bags, wipes and sanitizer. Customers can browse the products, add them to a bag, sign in and place an order. The admin manages products, photos, stock, orders and discount codes.
 
 The version I submitted for class is the tag `cs499-final`, and the live URL above still shows its front end. The `shop-ready` branch turns the project into a real store. The plan and what is done are in [`docs/SHOP-PLAN.md`](./docs/SHOP-PLAN.md).
 
 ---
 
 ## <mark>2. Screenshots</mark>
-These follow my Milestone 1 wireframes.
+These follow my Milestone 1 wireframes. They show the class version.
 
 | Shop home | Product page |
 |---|---|
@@ -30,13 +30,16 @@ These follow my Milestone 1 wireframes.
 ## <mark>3. Technologies Used</mark>
 | Part | Technology |
 |---|---|
-| Front end | React 19, Vite, React Router (`HashRouter`) |
+| Front end | React 19, Vite, React Router |
+| Fonts | Poppins and Alexandria (`@fontsource`), served by the shop itself |
 | Back end | Node.js, Express 5 |
 | Database | PostgreSQL with the `pg` package (local, or Neon later) |
 | Payments | Stripe Checkout, test mode (`stripe`) |
+| Photos | `sharp` makes small versions. Saved on the server, or on Cloudinary with keys |
+| Emails | Resend, off without a key |
 | Security | `bcryptjs` for passwords, `helmet` for safe headers, `express-rate-limit` for limits |
 | Settings | `dotenv` for `server/.env` |
-| Testing | `node:test` and `supertest` |
+| Testing | `node:test` and `supertest`, `playwright-core` with Chrome, `axe-core` for accessibility |
 | Linting | `oxlint` |
 
 ---
@@ -44,20 +47,24 @@ These follow my Milestone 1 wireframes.
 ## <mark>4. Features</mark>
 **Customers**
 - Shop home with the hygiene kits, and a collection page with search, category filter and sort by price
-- Product page with photo, stock, quantity and the items inside each kit
-- Bag with quantity buttons, remove, and how much is left for free shipping ($75). It is still there after a refresh
+- Product page with several photos (swipe on a phone), stock, quantity and the items inside each kit
+- Bag with quantity buttons, remove, and how much is left for free shipping ($75). It is still there after a refresh, and says when a price or the stock changed
 - Sign up, sign in and stay signed in
-- Checkout with a delivery address form, then payment on Stripe's own page. The shop never sees a card
-- Order confirmation, My orders and order details. A payment that is not finished can be continued or canceled
+- Checkout with a delivery address form and an optional discount code, then payment on Stripe's own page. The shop never sees a card
+- Order confirmation, My orders and order details with the tracking number. A payment that is not finished can be continued or canceled
+- Emails for "order received" and "order shipped" (with a Resend key)
+- About, Contact, FAQ, Shipping, Returns, Terms and Privacy. They are drafts until I approve them
 
 **Admin**
-- Product list with add, edit and delete (asks before deleting)
-- Orders list with search, and one order page where a paid order can be marked as shipped
+- Products: add, edit, hide, photos in order, stock and a low-stock warning. Nothing is ever deleted
+- Orders: search, filter, sales totals, and each paid order goes from paid to packed, shipped and delivered, with a tracking number
+- Discount codes: percent or dollars, dates, minimum spend, maximum uses, once per customer
 - The server checks the admin role on every admin route
 
 **Everywhere**
 - "Loading..." while waiting, a clear error if something fails, and a message like "Product saved." when a change works
 - Every form is checked in React and again in Express
+- Works at 390, 834 and 1440 px, with the keyboard, and with screen readers
 
 ---
 
@@ -74,7 +81,7 @@ npm install
 createdb rerest_shop
 ```
 
-**3. Add `server/.env`.** Copy `server/.env.example` to `server/.env` and put your Postgres login in `DATABASE_URL`. Every setting has a short explanation in that file. Stripe keys can stay empty.
+**3. Add `server/.env`.** Copy `server/.env.example` to `server/.env` and put your Postgres login in `DATABASE_URL`. Every setting has a short explanation in that file. All keys can stay empty. [`docs/SETUP-KEYS.md`](./docs/SETUP-KEYS.md) explains how to get them.
 
 **4. Make the tables and add the products and demo accounts**
 ```
@@ -98,7 +105,8 @@ Then open http://localhost:5174/shop/
 | `npm run db:migrate` | Only the tables. This is the one for Neon |
 | `npm run db:seed` | Adds the products if there are none |
 | `npm run db:admin -- someone@example.com` | Makes an account an admin |
-| `npm test` | Runs all tests in a throwaway local database |
+| `npm test` | Runs the server tests in a throwaway local database |
+| `npm run test:browser` | Builds the site and tries it in Google Chrome, with a pretend Stripe |
 | `npm run lint` | Checks the code with oxlint |
 | `npm run build` | Makes the final site in `dist` |
 
@@ -115,12 +123,12 @@ These are only added to a database on your own computer, never to Neon. In `npm 
 ---
 
 ## <mark>7. Pages and Routes</mark>
-The site lives under `/shop/`. I use `HashRouter`, so links look like `/shop/#/bag`.
+The site lives under `/shop`, so the bag is at `/shop/bag`. Old links with `#` still work.
 
 | Route | Page |
 |---|---|
 | `/` | Shop home |
-| `/shop` | The collection (search, filter, sort) |
+| `/products` | The collection (search, filter, sort) |
 | `/product/:id` | Product page |
 | `/bag` | Your bag and checkout |
 | `/signin` | Sign in and sign up |
@@ -129,10 +137,13 @@ The site lives under `/shop/`. I use `HashRouter`, so links look like `/shop/#/b
 | `/orders`, `/orders/:id` | My orders and order details |
 | `/admin/products` | Admin product list |
 | `/admin/products/new`, `/admin/products/:id/edit` | Add or edit a product |
-| `/admin/orders`, `/admin/orders/:id` | Admin orders and one order |
+| `/about`, `/contact`, `/faq`, `/shipping`, `/returns`, `/terms`, `/privacy` | Info pages |
+| `/admin/orders`, `/admin/orders/:id` | Admin orders with sales totals, and one order |
+| `/admin/discounts` | Admin discount codes |
 
 | Folder | What is inside |
 |---|---|
+| `src/theme.css` | Every color and font |
 | `src/App.jsx` | The routes, the bag, the signed-in user and the product list |
 | `src/api.js` | Small `fetch` helpers for every API route |
 | `src/components`, `src/pages`, `src/utils` | The parts, the screens and small helpers |
@@ -140,10 +151,15 @@ The site lives under `/shop/`. I use `HashRouter`, so links look like `/shop/#/b
 | `server/app.js`, `server/index.js` | The Express app, and the file that starts it |
 | `server/auth` | Sign-in: `local.js` now, `rerest.js` for summer |
 | `server/payments` | Stripe, holding the stock, and Stripe's messages |
+| `server/discounts.js` | The rules of a discount code |
+| `server/photos` | Checks and saves product photos |
+| `server/emails` | The two order emails |
+| `server/site.js` | Sends the built site to the browser |
 | `server/routes` | One file for each group of API routes |
 | `server/sql` | Numbered migrations and the product seed |
 | `server/fake-stripe` | The pretend Stripe for tests and for trying the shop |
-| `server/tests` | The tests |
+| `server/tests`, `browser-tests` | The tests |
+| `.github/workflows` | GitHub runs lint, build and all tests for every pull request |
 
 ---
 
@@ -157,10 +173,15 @@ All routes start with `/shop/api` and send and get JSON. Money is in whole cents
 | Everyone | POST | `/auth/signup`, `/auth/login`, `/auth/logout` | Accounts. Signing in sets a cookie that JavaScript cannot read |
 | Everyone | GET | `/checkout` | `{ "payments": "off" }`, `"test"` or `"live"` |
 | Signed in | POST | `/checkout` | Saves a pending order, holds the stock, answers `{ "orderId": 1043, "url": "https://..." }` |
+| Signed in | POST | `/checkout/discount` | Checks a discount code for this bag |
 | Signed in | POST | `/checkout/:id/cancel` | Cancels an unpaid order and gives the stock back |
 | Signed in | GET | `/orders`, `/orders/:id` | Only my own orders |
-| Admin | POST, PUT, DELETE | `/admin/products`, `/admin/products/:id` | Add, edit, delete a product |
-| Admin | GET, PATCH | `/admin/orders`, `/admin/orders/:id` | All orders, one order, mark as shipped |
+| Admin | GET, POST | `/admin/products` | All products, also hidden ones. Add one |
+| Admin | GET, PUT, PATCH | `/admin/products/:id` | One product, edit it, hide or show it |
+| Admin | POST, PUT, DELETE | `/admin/products/:id/photos` | Upload, reorder, remove photos |
+| Admin | GET, PATCH | `/admin/orders`, `/admin/orders/:id` | All orders, one order, its status and tracking number |
+| Admin | GET | `/admin/sales` | Sales totals, without refunds |
+| Admin | GET, POST, PATCH | `/admin/discounts`, `/admin/discounts/:id` | Discount codes: list, add, turn on or off |
 | Stripe | POST | `/stripe/webhook` | Stripe's signed messages. The only way an order becomes paid |
 
 | Status | Meaning |
@@ -174,10 +195,10 @@ All routes start with `/shop/api` and send and get JSON. Money is in whole cents
 
 **How a payment works**
 
-1. The customer clicks Pay. The server reads prices and stock from the database, saves a `pending` order and takes the items out of stock.
+1. The customer clicks Pay. The server reads prices and stock from the database, checks the discount code again, saves a `pending` order and takes the items out of stock.
 2. The customer pays on Stripe's page.
 3. Stripe sends a signed message to the server, and only that changes the order to `paid`.
-4. If the customer cancels, or does not pay in about 30 minutes, the order is `canceled` and the items go back in stock.
+4. If the customer cancels, or does not pay in about 30 minutes, the order is `canceled`, the items go back in stock, and the discount code is free again.
 
 ---
 
@@ -189,7 +210,9 @@ Every form is checked twice with the same rules from `shared/validate.js`: in Re
 | Sign up | Name 2 to 50 characters (accents, `'` and `-` are fine), a valid email, password at least 8 characters with at least one letter and one number |
 | Sign in | A valid email, password not empty |
 | Checkout address | Full name, a street that starts with a house number, Apt/Suite is optional, city, a US state or DC as the code or the full name (saved as `IN`), a 5 digit ZIP, country is United States |
-| Admin product | Name 2 to 80 characters, price more than $0 and at most $1000, stock a whole number from 0 to 10000, category from the list, image empty, an `https` link or a local `images/` path |
+| Admin product | Name 2 to 80 characters, price more than $0 and at most $1000, stock a whole number from 0 to 10000, category from the list |
+| Product photo | JPG, PNG or WebP, at most 10 MB. The server looks at the file itself, not only at its name |
+| Discount code | 3 to 20 letters or numbers, 1 to 100 percent or up to $1000, the end date after the start date |
 
 ---
 
@@ -200,13 +223,15 @@ The tables are made by the numbered files in `server/sql/migrations`. Each file 
 |---|---|
 | `users` | Name, email, password hash, role (`customer` or `admin`), and the ReRest id in summer |
 | `sessions` | Who is signed in. Only a hash of the cookie is saved |
-| `products` | Name, category, `price_cents`, stock, image, texts, the items inside |
-| `orders` | The buyer, status, shipping, tax and total in cents, the address, and the Stripe numbers |
+| `products` | Name, category, `price_cents`, stock, texts, the items inside, and if it is hidden |
+| `product_photos` | The photos of each product, in order |
+| `discount_codes` | The code, its rules, and if it is on. Uses are counted from the orders |
+| `orders` | The buyer, status, shipping, tax and total in cents, the address, the discount, the tracking number, and the Stripe numbers |
 | `order_items` | The name and price at the time of purchase, so old orders never change |
 | `stripe_events` | Stripe messages we already handled, so the same one never counts twice |
 | `migrations` | Which numbered files already ran |
 
-- One user has many orders. One order has many order items. Deleting a product keeps the old order items.
+- One user has many orders. One order has many order items. Products are hidden and never deleted.
 - Order status: `pending`, `paid`, `packed`, `shipped`, `delivered`, `refunded`, `canceled`.
 - CHECK rules stop impossible values, like a price of 0 or stock below 0.
 
@@ -215,9 +240,10 @@ The tables are made by the numbered files in `server/sql/migrations`. Each file 
 ## <mark>11. Testing</mark>
 ```
 npm test
+npm run test:browser
 ```
 
-PostgreSQL must be running. Every test file makes its own new database, and deletes it at the end. The shop's own data is never touched, and the tests refuse to run on Neon. They need no keys and no internet.
+PostgreSQL must be running, and the browser tests need Google Chrome. Every test file makes its own new database, and deletes it at the end. The shop's own data is never touched, and the tests refuse to run on Neon. They need no keys and no internet.
 
 | File | What it tests |
 |---|---|
@@ -227,14 +253,19 @@ PostgreSQL must be running. Every test file makes its own new database, and dele
 | `accounts.test.js` | Sign-in, who may see what, limits, requests from other websites |
 | `rerest-sign-in.test.js` | The summer sign-in with a fake ReRest |
 | `payments.test.js` | Paid, canceled, expired, failed, refunded, the same message twice, double click, two people and the last item, no keys, live keys |
+| `discounts.test.js` | Every rule of a code, the same total everywhere, buyers at the same moment, canceled orders, guessing |
+| `photos.test.js` | Uploads, wrong files, order, with and without Cloudinary |
+| `shipping.test.js` | Statuses, tracking numbers, both emails, sales totals |
+| `browser-tests` | Add to bag, one or two photos, a whole purchase with a code, the admin, and every page at three sizes |
 
 ---
 
 ## <mark>12. Known Issues and Future Improvements</mark>
-- Stripe is only tested with a pretend Stripe so far. Next step: my own Stripe test keys.
+- Stripe is only tested with a pretend Stripe so far. Next step: my own Stripe test keys. The same goes for Resend and Cloudinary.
 - Sales tax is not decided, so it is $0. The server refuses live payments until then (`shared/shop-config.js`).
 - The product photos are AI pictures and will be replaced with real ones.
-- Admin cannot hide products, upload photos or add tracking numbers yet. This is Step 5 in the plan.
+- The info pages are drafts. What is still open is in [`docs/OWNER-TODO.md`](./docs/OWNER-TODO.md).
+- A refund does not put the items back in stock by itself.
 - Sign-in with ReRest is ready but not connected. See [`docs/CONNECT-TO-REREST.md`](./docs/CONNECT-TO-REREST.md).
 
 ---
