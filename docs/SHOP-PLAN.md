@@ -151,7 +151,33 @@ They are fine on your computer, but must never exist in the real store, because 
 - [x] **High** Canceled, expired and failed: give the stock back once, keep the bag
 - [x] **High** Refunded, the same webhook twice, double click on Pay, two people and the last item
 - [x] **High** Tests for all of these with a fake Stripe, no keys
-- [ ] **STOP: you test**
+- [x] **STOP: you test** (tested, it works)
+
+### A. Add to bag without a pop-up
+- [x] **High** Remove the pop-up. The button says "Added ✓" for 1.5 seconds
+- [x] **High** The bag number goes up softly, and one small note with "View bag" closes by itself after 3 seconds
+- [x] **High** Screen readers hear it. "Only 2 left" shows next to the button
+- [x] **High** Browser test
+
+### B. Product photos
+- [ ] **High** Several photos per product, in order. Upload, reorder and remove in the admin
+- [ ] **High** Works now with a local folder. Uses Cloudinary when its keys are there
+- [ ] **High** Only JPG, PNG and WebP, with a size limit, checked on the server. Small versions for fast pages
+- [ ] **High** Desktop: soft fade to photo 2. With one photo, hovering does nothing. No zoom
+- [ ] **High** Phone: photo 1 on the card, swipe on the product page. No fade with "reduce motion"
+- [ ] **High** Server and browser tests (one photo and two photos)
+
+### C. Discount codes
+- [ ] **High** Table for the codes, and the code and saved amount in each order
+- [ ] **High** The server checks the code when it is applied and again when Pay is clicked
+- [ ] **High** Same total on the page, on Stripe and in the order. Products only, never a total of zero
+- [ ] **High** A canceled or expired order gives the use back. Two people cannot take the last use
+- [ ] **High** Limit wrong tries
+- [ ] **High** Checkout: "Have a discount code?", Apply, "You save $X", Remove
+- [ ] **High** Admin page "Discount codes"
+- [ ] **Medium** Code and saved amount in My orders, the admin order page and the order email
+- [ ] **Medium** One test code, only on a local database
+- [ ] **High** Server tests for every rule, and a browser purchase with a code
 
 ### Step 5. Complete the store
 - [ ] **High** Bag saved after refresh, with a message when stock or price changed
