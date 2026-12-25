@@ -160,12 +160,12 @@ They are fine on your computer, but must never exist in the real store, because 
 - [x] **High** Browser test
 
 ### B. Product photos
-- [ ] **High** Several photos per product, in order. Upload, reorder and remove in the admin
-- [ ] **High** Works now with a local folder. Uses Cloudinary when its keys are there
-- [ ] **High** Only JPG, PNG and WebP, with a size limit, checked on the server. Small versions for fast pages
-- [ ] **High** Desktop: soft fade to photo 2. With one photo, hovering does nothing. No zoom
-- [ ] **High** Phone: photo 1 on the card, swipe on the product page. No fade with "reduce motion"
-- [ ] **High** Server and browser tests (one photo and two photos)
+- [x] **High** Several photos per product, in order. Upload, reorder and remove in the admin
+- [x] **High** Works now with a local folder. Uses Cloudinary when its keys are there
+- [x] **High** Only JPG, PNG and WebP, with a size limit, checked on the server. Small versions for fast pages
+- [x] **High** Desktop: soft fade to photo 2. With one photo, hovering does nothing. No zoom
+- [x] **High** Phone: photo 1 on the card, swipe on the product page. No fade with "reduce motion"
+- [x] **High** Server and browser tests (one photo and two photos)
 
 ### C. Discount codes
 - [ ] **High** Table for the codes, and the code and saved amount in each order
@@ -186,7 +186,7 @@ They are fine on your computer, but must never exist in the real store, because 
 - [ ] **High** Admin products: hide instead of delete, so nothing is lost
 - [ ] **High** Admin stock edits send the change (+5), not the new number, so they never overwrite a sale made at the same moment
 - [ ] **Medium** Low-stock warning and simple sales totals
-- [ ] **Medium** Product photos ready for Cloudinary, off without keys
+- [x] **Medium** Product photos ready for Cloudinary, off without keys (done in B)
 - [ ] **Medium** Emails (order received, shipped) ready for Resend, off without keys
 - [ ] **Medium** Pages: About the shop, Contact, FAQ, Shipping, Returns, Terms, Privacy. Legal text marked DRAFT
 - [ ] **Low** Remove "Back in stock soon." and other promises nobody checked

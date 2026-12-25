@@ -21,6 +21,9 @@ function noSuchPage() {
 // stripe is null when there are no keys. Everything except paying still works.
 export function createApp(stripe) {
   const api = express.Router();
+  // Uploaded product photos. The name of a file never comes back for another photo, so browsers may keep it.
+  api.use('/photos', express.static(settings.uploadsFolder, { index: false, immutable: true, maxAge: '365d' }));
+
   api.use(neverCache);
 
   // Stripe's messages come from Stripe and not from our site, so they are read before the next check.

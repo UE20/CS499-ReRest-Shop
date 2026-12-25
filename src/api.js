@@ -4,11 +4,14 @@
 // The API lives next to the site: /shop/api. BASE_URL is "/shop/" (from vite.config.js).
 const API_URL = import.meta.env.BASE_URL + 'api';
 
-// Sends one request and returns the JSON.
+// Sends one request and returns the JSON. body is an object, or a file for a photo.
 // If the server sends an error, we throw it so the page can show the message.
 async function request(path, method = 'GET', body = null) {
   const options = { method: method, headers: {} };
-  if (body !== null) {
+  if (body instanceof File) {
+    options.headers['Content-Type'] = body.type;
+    options.body = body;
+  } else if (body !== null) {
     options.headers['Content-Type'] = 'application/json';
     options.body = JSON.stringify(body);
   }
@@ -97,6 +100,19 @@ export function updateProduct(id, product) {
 
 export function deleteProduct(id) {
   return request('/admin/products/' + id, 'DELETE');
+}
+
+// These three send back the product with its photos.
+export function uploadPhoto(productId, file) {
+  return request('/admin/products/' + productId + '/photos', 'POST', file);
+}
+
+export function savePhotoOrder(productId, photoIds) {
+  return request('/admin/products/' + productId + '/photos', 'PUT', { photoIds: photoIds });
+}
+
+export function deletePhoto(productId, photoId) {
+  return request('/admin/products/' + productId + '/photos/' + photoId, 'DELETE');
 }
 
 export function getAllOrders() {

@@ -3,9 +3,9 @@
 import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import Modal from '../../components/Modal';
+import Photo from '../../components/Photo';
 import { formatPrice } from '../../../shared/money';
 import { deleteProduct } from '../../api';
-import { imageUrl } from '../../utils/imageUrl';
 
 export default function AdminProductsPage({ products, loading, error, onNavigate, onDeleted }) {
   // "Product saved." comes here from the form page after a save.
@@ -78,7 +78,7 @@ export default function AdminProductsPage({ products, loading, error, onNavigate
               <tr key={product.id}>
                 <td>
                   <div className="table-product">
-                    {product.image ? <img src={imageUrl(product.image)} alt={product.name} /> : <span className="table-no-photo" />}
+                    {product.photos[0] ? <Photo photo={product.photos[0]} alt="" sizes="40px" /> : <span className="table-no-photo" />}
                     <span>{product.name}</span>
                   </div>
                 </td>

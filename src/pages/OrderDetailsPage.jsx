@@ -2,12 +2,12 @@
 // The order id comes from the link (/orders/1042) and the server only sends it to the person who placed it.
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
+import Photo from '../components/Photo';
 import SummaryRow from '../components/SummaryRow';
 import ShippingAddress from '../components/ShippingAddress';
 import { formatPrice } from '../../shared/money';
 import { statusLabels, closeReasons, wasPaid, getOrderSubtotal, getOrderTotal } from '../utils/orderHelpers';
 import { getMyOrder, cancelCheckout } from '../api';
-import { imageUrl } from '../utils/imageUrl';
 
 export default function OrderDetailsPage({ user, userLoading, products, onNavigate, onLoginClick }) {
   const { id } = useParams();
@@ -99,7 +99,7 @@ export default function OrderDetailsPage({ user, userLoading, products, onNaviga
             const product = products.find((p) => p.id === item.productId);
             return (
               <div className="order-item" key={item.id}>
-                {product && product.image && <img src={imageUrl(product.image)} alt={item.name} />}
+                {product && product.photos[0] && <Photo photo={product.photos[0]} alt={item.name} sizes="120px" />}
                 <div>
                   <p className="item-name">
                     {item.name} × {item.quantity}

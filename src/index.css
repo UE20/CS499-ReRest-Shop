@@ -713,15 +713,36 @@ a {
   cursor: pointer;
 }
 
-.product-card-photo img {
+/* Both photos fill exactly the same box, so nothing moves when they change */
+.card-photos {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.card-photos img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.2s;
 }
 
-.product-card-photo:hover img {
-  transform: scale(1.03);
+/* Photo 2 lies on top of photo 1 and is see-through until the mouse is over the card photo */
+.card-photos .second-photo {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.product-card-photo:hover .card-photos-fade .second-photo {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-photos .second-photo {
+    transition: none;
+  }
 }
 
 .product-card-top {
@@ -887,15 +908,74 @@ a {
 }
 
 .product-detail-photo {
+  position: relative;
   aspect-ratio: 640 / 520;
   overflow: hidden;
   background: var(--photo-bg);
 }
 
-.product-detail-photo img {
+/* The photos are in a row, one photo wide each. Swiping always stops on a whole photo. */
+.gallery-row {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+}
+
+.gallery-row > * {
+  flex: 0 0 100%;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  scroll-snap-align: start;
+}
+
+.gallery-count {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 2px 10px;
+  border-radius: 12px;
+  background: var(--white);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.gallery-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.gallery-button {
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--photo-bg);
+  cursor: pointer;
+}
+
+.gallery-button-active {
+  border: 2px solid var(--navy);
+}
+
+.gallery-button img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gallery-row {
+    scroll-behavior: auto;
+  }
 }
 
 .product-detail-info {
@@ -1537,27 +1617,46 @@ a {
   gap: 32px;
 }
 
-.image-preview {
+/* The photos of a product in the admin */
+.photos-title {
+  margin-top: 0;
+}
+
+.photo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photo-item {
   display: flex;
   align-items: center;
-  justify-content: center;
-  aspect-ratio: 5 / 4;
-  margin-bottom: 8px;
-  padding: 0;
-  overflow: hidden;
+  gap: 16px;
+}
+
+.photo-item img,
+.photo-item .no-photo {
+  flex-shrink: 0;
+  width: 96px;
+  height: 88px;
   border-radius: var(--radius);
-  background: var(--line);
-  text-align: center;
-}
-
-.image-preview img {
-  width: 100%;
-  height: 100%;
   object-fit: cover;
+  background: var(--photo-bg);
 }
 
-.image-preview p {
-  padding: 16px;
+.photo-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.photo-actions .link-button {
+  min-height: 44px;
+  padding: 0 8px;
 }
 
 .admin-order-summary {

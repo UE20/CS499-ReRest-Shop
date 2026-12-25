@@ -52,8 +52,6 @@ test('a product with wrong values is refused and not saved', async () => {
     { name: 'x' },
     { name: 'x'.repeat(81) },
     { description: 'x'.repeat(2001) },
-    { image: 'javascript:alert(1)' },
-    { image: 'http://example.com/a.jpg' },
     { includes: 'not a list' },
     { includes: [5] },
   ];

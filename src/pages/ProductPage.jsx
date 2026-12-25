@@ -3,10 +3,10 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import AddToBagButton from '../components/AddToBagButton';
+import PhotoGallery from '../components/PhotoGallery';
 import QuantityStepper from '../components/QuantityStepper';
 import { formatPrice } from '../../shared/money';
 import { getProduct } from '../api';
-import { imageUrl } from '../utils/imageUrl';
 
 export default function ProductPage({ onNavigate, onAddToBag }) {
   const { id } = useParams();
@@ -66,13 +66,7 @@ export default function ProductPage({ onNavigate, onAddToBag }) {
       </button>
 
       <div className="product-detail">
-        <div className="product-detail-photo">
-          {product.image ? (
-            <img src={imageUrl(product.image)} alt={product.name} />
-          ) : (
-            <span className="no-photo">No photo yet</span>
-          )}
-        </div>
+        <PhotoGallery key={product.id} product={product} />
 
         <div className="product-detail-info">
           <p className="eyebrow">{product.category}</p>

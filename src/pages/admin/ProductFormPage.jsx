@@ -1,15 +1,15 @@
 // Admin: one form for both "Add product" and "Edit product".
 import { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
+import PhotoEditor from './PhotoEditor';
 import { categories } from '../../../shared/categories';
 import { getProduct, createProduct, updateProduct } from '../../api';
-import { imageUrl } from '../../utils/imageUrl';
 import { dollarsToCents } from '../../../shared/money';
 import { checkProduct } from '../../../shared/validate';
 
 // The page: on /admin/products/3/edit it loads product 3 first,
 // on /admin/products/new it shows an empty form right away.
-export default function ProductFormPage({ onSaved, onNavigate }) {
+export default function ProductFormPage({ onSaved, onPhotosChanged, onNavigate }) {
   const { id } = useParams();
 
   const [product, setProduct] = useState(null);
@@ -47,14 +47,21 @@ export default function ProductFormPage({ onSaved, onNavigate }) {
       key={id || 'new'}
       product={product}
       onSaved={onSaved}
+      onPhotosChanged={(changed) => {
+        setProduct(changed);
+        onPhotosChanged(); // the shop pages show the new photos too
+      }}
       onCancel={() => onNavigate('/admin/products')}
     />
   );
 }
 
 // The form itself. product is null when adding a new product.
-function ProductForm({ product, onSaved, onCancel }) {
+function ProductForm({ product, onSaved, onPhotosChanged, onCancel }) {
   const isEditing = product !== null;
+  // "Product saved. Now you can add photos." comes here right after adding a product.
+  const location = useLocation();
+  const savedMessage = location.state ? location.state.message : '';
 
   // Every input is "controlled": its value comes from state, and typing
   // updates the state. Editing starts with the product's current values.
@@ -64,7 +71,6 @@ function ProductForm({ product, onSaved, onCancel }) {
   const [category, setCategory] = useState(isEditing ? product.category : '');
   const [price, setPrice] = useState(isEditing ? (product.priceCents / 100).toFixed(2) : '');
   const [stock, setStock] = useState(isEditing ? String(product.stock) : '');
-  const [image, setImage] = useState(isEditing ? product.image : '');
   const [includesText, setIncludesText] = useState(isEditing ? product.includes.join('\n') : '');
   const [error, setError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -89,7 +95,6 @@ function ProductForm({ product, onSaved, onCancel }) {
       category: category,
       priceCents: dollarsToCents(price), // "18.50" becomes 1850, a wrong price becomes null
       stock: stock.trim() === '' ? null : Number(stock), // inputs give us text
-      image: image.trim(),
       includes: isKit ? includes : [],
     };
 
@@ -103,12 +108,8 @@ function ProductForm({ product, onSaved, onCancel }) {
     // Send it to the server. The database gives new products an id.
     setIsSaving(true);
     try {
-      if (isEditing) {
-        await updateProduct(product.id, productData);
-      } else {
-        await createProduct(productData);
-      }
-      onSaved(); // App reloads the products and shows "Product saved."
+      const saved = isEditing ? await updateProduct(product.id, productData) : await createProduct(productData);
+      onSaved(saved, !isEditing); // App reloads the products and shows "Product saved."
     } catch (err) {
       setError(err.message);
       setIsSaving(false);
@@ -119,6 +120,7 @@ function ProductForm({ product, onSaved, onCancel }) {
     <>
       <h1 className="page-title">{isEditing ? 'Edit product' : 'Add product'}</h1>
       <p className="page-subtitle">Product information appears in your shop.</p>
+      {savedMessage && <p className="saved-message">{savedMessage}</p>}
 
       <div className="form-layout">
         <form className="form" onSubmit={handleSubmit} noValidate>
@@ -204,18 +206,6 @@ function ProductForm({ product, onSaved, onCancel }) {
             </div>
           </div>
 
-          <div className="field">
-            <label htmlFor="product-image">Product image</label>
-            <p className="field-help">Paste a link that starts with https://, or a local path like images/products/photo.jpg.</p>
-            <input
-              id="product-image"
-              type="text"
-              placeholder="Enter image URL"
-              value={image}
-              onChange={(event) => setImage(event.target.value)}
-            />
-          </div>
-
           {/* Only kits have a list of what is inside */}
           {isKit && (
             <div className="field">
@@ -248,17 +238,11 @@ function ProductForm({ product, onSaved, onCancel }) {
           </div>
         </form>
 
-        <div>
-          {/* Shows the image so the admin can check the link */}
-          <div className="image-preview">
-            {image ? (
-              <img src={imageUrl(image)} alt="Product preview" />
-            ) : (
-              <p className="muted">Preview appears after adding an image URL.</p>
-            )}
-          </div>
-          <p className="small muted">Image preview</p>
-        </div>
+        {isEditing ? (
+          <PhotoEditor product={product} onChange={onPhotosChanged} />
+        ) : (
+          <p className="muted">Save the product first. Then you can add photos here.</p>
+        )}
       </div>
     </>
   );

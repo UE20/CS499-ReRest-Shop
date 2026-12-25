@@ -1,8 +1,8 @@
 // "Your bag": the items in the bag and the order summary.
+import Photo from '../components/Photo';
 import QuantityStepper from '../components/QuantityStepper';
 import SummaryRow from '../components/SummaryRow';
 import { formatPrice, calculateSubtotal, amountLeftForFreeShipping } from '../../shared/money';
-import { imageUrl } from '../utils/imageUrl';
 
 export default function BagPage({
   lines,
@@ -51,7 +51,7 @@ export default function BagPage({
                 onClick={() => onNavigate('/product/' + line.productId)}
                 aria-label={'View ' + line.name}
               >
-                {line.image ? <img src={imageUrl(line.image)} alt={line.name} /> : <span className="no-photo">No photo</span>}
+                {line.photo ? <Photo photo={line.photo} alt={line.name} name={line.name} sizes="180px" /> : <span className="no-photo">No photo</span>}
               </button>
 
               <div className="bag-line-info">

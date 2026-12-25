@@ -183,7 +183,7 @@ export const MAX_ID = 2147483647;
 
 // ---------- Products (admin) ----------
 
-// product has name, category, priceCents, stock, image, summary, description and includes.
+// product has name, category, priceCents, stock, summary, description and includes.
 export function checkProduct(product) {
   const name = clean(product.name);
   if (name.length < 2 || name.length > 80) {
@@ -203,15 +203,6 @@ export function checkProduct(product) {
   }
   if (clean(product.description).length > 2000) {
     return 'The description can be at most 2000 characters.';
-  }
-
-  // The image is optional. If there is one, it has to be a safe web link or a file in public/images.
-  const image = clean(product.image);
-  if (image !== '' && !image.startsWith('https://') && !image.startsWith('images/')) {
-    return 'Image must be a link starting with https://, or a local path like images/products/photo.jpg.';
-  }
-  if (image.length > 500) {
-    return 'The image link can be at most 500 characters.';
   }
 
   const includes = product.includes === undefined ? [] : product.includes;

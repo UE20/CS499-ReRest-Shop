@@ -124,7 +124,7 @@ export default function App() {
         quantity: line.quantity,
         name: product.name,
         priceCents: product.priceCents,
-        image: product.image,
+        photo: product.photos[0],
         stock: product.stock,
       });
     }
@@ -231,10 +231,14 @@ export default function App() {
 
   // ---------- Admin ----------
 
-  // After the admin adds or edits a product.
-  function handleProductSaved() {
+  // After the admin adds or edits a product. A new product goes on to its photos.
+  function handleProductSaved(product, isNew) {
     loadProducts();
-    navigate('/admin/products', { state: { message: 'Product saved.' } });
+    if (isNew) {
+      navigate('/admin/products/' + product.id + '/edit', { state: { message: 'Product saved. Now you can add photos.' } });
+    } else {
+      navigate('/admin/products', { state: { message: 'Product saved.' } });
+    }
   }
 
   // After the admin deletes a product. Also take it out of the bag.
@@ -375,11 +379,11 @@ export default function App() {
             />
             <Route
               path="/admin/products/new"
-              element={<ProductFormPage onSaved={handleProductSaved} onNavigate={goTo} />}
+              element={<ProductFormPage onSaved={handleProductSaved} onPhotosChanged={loadProducts} onNavigate={goTo} />}
             />
             <Route
               path="/admin/products/:id/edit"
-              element={<ProductFormPage onSaved={handleProductSaved} onNavigate={goTo} />}
+              element={<ProductFormPage onSaved={handleProductSaved} onPhotosChanged={loadProducts} onNavigate={goTo} />}
             />
             <Route path="/admin/orders" element={<AdminOrdersPage onNavigate={goTo} />} />
             <Route path="/admin/orders/:id" element={<AdminOrderPage onNavigate={goTo} />} />

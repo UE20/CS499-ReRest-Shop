@@ -23,7 +23,7 @@ const otherBuyer = await signedIn(app);
 function listRoutes(router) {
   return router.stack
     .filter((layer) => layer.route)
-    .flatMap((layer) => Object.keys(layer.route.methods).map((method) => ({ method, path: layer.route.path.replace(':id', '1') })));
+    .flatMap((layer) => Object.keys(layer.route.methods).map((method) => ({ method, path: layer.route.path.replace(/:\w+/g, '1') })));
 }
 
 test('every admin route is closed for guests and customers', async () => {

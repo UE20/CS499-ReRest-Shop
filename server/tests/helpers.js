@@ -5,6 +5,9 @@
 // A normal import of db.js would connect too early, to the shop's own database. The check below catches that.
 
 import crypto from 'crypto';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 import { after } from 'node:test';
 import dotenv from 'dotenv';
 import bcrypt from 'bcryptjs';
@@ -37,6 +40,9 @@ await runOnServer('CREATE DATABASE ' + testDatabase + ' TEMPLATE template0');
 // The app reads DATABASE_URL when it is imported, so set it before the imports below.
 process.env.DATABASE_URL = withDatabase(testDatabase);
 process.env.SITE_URL = process.env.TEST_SITE_URL || 'http://shop.test'; // the browser tests need a real address
+// Photos from the tests go to a throwaway folder too, and never to Cloudinary.
+process.env.UPLOADS_FOLDER = fs.mkdtempSync(path.join(os.tmpdir(), 'shop-test-photos-'));
+process.env.CLOUDINARY_CLOUD_NAME = process.env.CLOUDINARY_API_KEY = process.env.CLOUDINARY_API_SECRET = '';
 export const { default: pool, databaseOptions } = await import('../db.js');
 
 const connected = await pool.query('SELECT current_database() AS name');
@@ -50,6 +56,7 @@ export const { readSettings } = await import('../settings.js');
 export const database = await import('../sql/database.js');
 
 after(async () => {
+  fs.rmSync(process.env.UPLOADS_FOLDER, { recursive: true, force: true });
   await pool.end();
   await runOnServer('DROP DATABASE ' + testDatabase + ' WITH (FORCE)');
 });

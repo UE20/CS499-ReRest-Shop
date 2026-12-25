@@ -13,6 +13,7 @@ const MINUTE = 60 * 1000;
 export const securityHeaders = helmet({
   contentSecurityPolicy: {
     directives: {
+      imgSrc: ["'self'", 'data:', 'https:'], // https for Cloudinary
       // Only on https. On this computer (http) it would break the site in Safari.
       upgradeInsecureRequests: settings.siteUrl.startsWith('https://') ? [] : null,
     },

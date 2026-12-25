@@ -1,6 +1,7 @@
 // Every server setting, read from server/.env in one place.
 // Other files import "settings" and never read process.env themselves.
 
+import path from 'path';
 import dotenv from 'dotenv';
 import { TAX_DECIDED } from '../shared/shop-config.js';
 
@@ -17,6 +18,8 @@ export function readSettings(env, taxDecided = TAX_DECIDED) {
     trustProxy: Number(env.TRUST_PROXY) || 0,
     ...readAuth(env),
     ...readStripe(env, taxDecided),
+    cloudinary: readCloudinary(env),
+    uploadsFolder: path.resolve(import.meta.dirname, env.UPLOADS_FOLDER || 'uploads'),
   };
 }
 
@@ -56,6 +59,19 @@ function readStripe(env, taxDecided) {
     throw new Error('Live payments need SITE_URL to start with https://');
   }
   return { stripeSecretKey: secretKey, stripeWebhookSecret: webhookSecret, stripeIsLive: isLive };
+}
+
+// Cloudinary keeps the product photos. null = no keys, so photos are saved in uploadsFolder.
+function readCloudinary(env) {
+  const keys = { cloudName: env.CLOUDINARY_CLOUD_NAME, apiKey: env.CLOUDINARY_API_KEY, apiSecret: env.CLOUDINARY_API_SECRET };
+  const filled = Object.values(keys).filter((value) => value);
+  if (filled.length === 0) {
+    return null;
+  }
+  if (filled.length < 3) {
+    throw new Error('Cloudinary needs all three: CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET');
+  }
+  return keys;
 }
 
 // SITE_URL is the only place with the site address, like https://example.com (without /shop).

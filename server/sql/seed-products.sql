@@ -32,3 +32,7 @@ INSERT INTO products (id, name, category, price_cents, stock, image, summary, de
 
 -- We set the ids by hand above, so move the counter past the highest id.
 SELECT setval('products_id_seq', (SELECT MAX(id) FROM products));
+
+-- The main photo of each product.
+INSERT INTO product_photos (product_id, position, storage, file)
+SELECT id, 1, 'link', image FROM products WHERE image <> '' ORDER BY id;

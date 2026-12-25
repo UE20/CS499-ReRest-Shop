@@ -1,7 +1,7 @@
 // One product in a grid. Clicking the photo or the name opens the product page.
 import AddToBagButton from './AddToBagButton';
+import CardPhoto from './CardPhoto';
 import { formatPrice } from '../../shared/money';
-import { imageUrl } from '../utils/imageUrl';
 
 export default function ProductCard({ product, onOpen, onAddToBag }) {
   return (
@@ -11,12 +11,7 @@ export default function ProductCard({ product, onOpen, onAddToBag }) {
         onClick={() => onOpen(product.id)}
         aria-label={'View ' + product.name}
       >
-        {/* Placeholder if the product has no photo */}
-        {product.image ? (
-          <img src={imageUrl(product.image)} alt={product.name} />
-        ) : (
-          <span className="no-photo">No photo yet</span>
-        )}
+        <CardPhoto product={product} />
       </button>
 
       <div className="product-card-top">
