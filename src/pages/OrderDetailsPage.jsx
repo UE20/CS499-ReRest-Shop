@@ -122,6 +122,9 @@ export default function OrderDetailsPage({ user, userLoading, products, onNaviga
         <aside className="summary-box">
           <h2>Payment summary</h2>
           <SummaryRow label="Subtotal" value={formatPrice(getOrderSubtotal(order))} />
+          {order.discountCents > 0 && (
+            <SummaryRow label={'Code ' + order.discountCode} value={'−' + formatPrice(order.discountCents)} />
+          )}
           {/* Some old pending orders have no shipping and tax */}
           {order.shippingCents !== null && (
             <>

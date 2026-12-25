@@ -26,6 +26,7 @@ import AdminProductsPage from './pages/admin/AdminProductsPage';
 import ProductFormPage from './pages/admin/ProductFormPage';
 import AdminOrdersPage from './pages/admin/AdminOrdersPage';
 import AdminOrderPage from './pages/admin/AdminOrderPage';
+import AdminDiscountsPage from './pages/admin/AdminDiscountsPage';
 
 import { getProducts, getMe, logOut, getMyOrder, startCheckout } from './api';
 import { wasPaid } from './utils/orderHelpers';
@@ -210,12 +211,10 @@ export default function App() {
   // Saves the order as pending and opens Stripe's payment page.
   // The bag stays as it is until the order is paid.
   // If it fails, the error goes back to the checkout pop-up to show.
-  async function goToPayment(address, checkoutKey) {
-    const checkout = await startCheckout({
-      items: bagLines.map((line) => ({ productId: line.productId, quantity: line.quantity })),
-      address: address,
-      checkoutKey: checkoutKey,
-    });
+  // details is { address, checkoutKey, discountCode, shownTotalCents }.
+  async function goToPayment(details) {
+    const items = bagLines.map((line) => ({ productId: line.productId, quantity: line.quantity }));
+    const checkout = await startCheckout({ ...details, items: items });
     saveWaitingOrder(checkout.orderId);
     window.location.assign(checkout.url);
   }
@@ -251,7 +250,7 @@ export default function App() {
 
   const isAdminPage = location.pathname.startsWith('/admin');
   const showAdmin = isAdminPage && isAdmin;
-  const adminSection = location.pathname.startsWith('/admin/orders') ? 'orders' : 'products';
+  const adminSection = location.pathname.split('/')[2]; // 'products', 'orders' or 'discounts'
   const signInMessage = pathAfterSignIn === '/bag' ? 'Sign in to check out. Your bag is saved.' : '';
 
   return (
@@ -387,6 +386,7 @@ export default function App() {
             />
             <Route path="/admin/orders" element={<AdminOrdersPage onNavigate={goTo} />} />
             <Route path="/admin/orders/:id" element={<AdminOrderPage onNavigate={goTo} />} />
+            <Route path="/admin/discounts" element={<AdminDiscountsPage />} />
             <Route path="*" element={<NotFoundPage onNavigate={goTo} />} />
           </Routes>
         </AdminLayout>
@@ -398,6 +398,7 @@ export default function App() {
           lines={bagLines}
           user={user}
           onPay={goToPayment}
+          onRefresh={loadProducts}
           onCancel={() => setIsCheckoutOpen(false)}
         />
       )}

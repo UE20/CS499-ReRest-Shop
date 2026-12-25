@@ -10,8 +10,9 @@ import pool, { inTransaction } from '../db.js';
 import settings from '../settings.js';
 import { ShopError } from '../errors.js';
 import { NOT_SET_UP } from './stripe.js';
-import { holdStock, returnStock } from './stock.js';
-import { calculateTotals } from '../../shared/money.js';
+import { holdStock, readLines, returnStock } from './stock.js';
+import { checkDiscount } from '../discounts.js';
+import { calculateSubtotal, calculateTotals } from '../../shared/money.js';
 import { BASE_PATH } from '../../shared/shop-config.js';
 
 // Stripe's shortest time is 30 minutes. One more, because our request needs a moment to arrive.
@@ -22,15 +23,30 @@ function shopLink(path) {
   return settings.siteUrl + BASE_PATH + '/#' + path;
 }
 
-// user is the signed-in person. Returns { orderId, url }, and the browser then goes to url.
-export async function startCheckout(stripe, user, { items, address, checkoutKey }) {
+// The customer clicked Apply. Returns { code, kind, value }, or throws the reason why the code does not work.
+// Nothing is saved or reserved yet. The code is checked again when Pay is clicked.
+export async function applyDiscount(user, codeText, items) {
+  const lines = await readLines(pool, items, false);
+  const code = await checkDiscount(pool, {
+    codeText: codeText,
+    userId: user.id,
+    subtotalCents: calculateSubtotal(lines),
+    isPaying: false,
+  });
+  return { code: code.code, kind: code.kind, value: code.value };
+}
+
+// user is the signed-in person. checkout is { items, address, checkoutKey, discountCode, shownTotalCents }.
+// Returns { orderId, url }, and the browser then goes to url.
+export async function startCheckout(stripe, user, checkout) {
+  const { checkoutKey } = checkout;
   if (!stripe) {
     throw new ShopError(503, NOT_SET_UP);
   }
   // One open checkout per person. An older one is closed first, so its items are free again.
   await stopOtherCheckouts(stripe, user.id, checkoutKey);
 
-  const order = await inTransaction((client) => findOrSaveOrder(client, user.id, items, address, checkoutKey));
+  const order = await inTransaction((client) => findOrSaveOrder(client, user.id, checkout));
   if (order.status !== 'pending') {
     throw new ShopError(409, 'This checkout is already finished. Please look at My orders.');
   }
@@ -40,7 +56,8 @@ export async function startCheckout(stripe, user, { items, address, checkoutKey 
 
   let session;
   try {
-    session = await stripe.client.checkout.sessions.create(sessionOptions(order, user), {
+    const couponId = await createCoupon(stripe, order);
+    session = await stripe.client.checkout.sessions.create(sessionOptions(order, user, couponId), {
       // Stripe gives the same page back when it sees the same key again.
       idempotencyKey: 'shop-' + order.id + '-' + checkoutKey,
     });
@@ -68,7 +85,7 @@ export async function startCheckout(stripe, user, { items, address, checkoutKey 
 }
 
 // Saves a new pending order, or finds the one with the same key (a double click).
-async function findOrSaveOrder(client, userId, items, address, checkoutKey) {
+async function findOrSaveOrder(client, userId, { items, address, checkoutKey, discountCode, shownTotalCents }) {
   // Locking the person makes a double click wait here until the first click is saved.
   await client.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [userId]);
   const found = await client.query(
@@ -81,15 +98,30 @@ async function findOrSaveOrder(client, userId, items, address, checkoutKey) {
   }
 
   const lines = await holdStock(client, items);
-  const totals = calculateTotals(lines, address.state);
+  const discount = discountCode
+    ? await checkDiscount(client, {
+        codeText: discountCode,
+        userId: userId,
+        subtotalCents: calculateSubtotal(lines),
+        isPaying: true,
+      })
+    : null;
+  const totals = calculateTotals(lines, address.state, discount);
+  // The total on the customer's page is never used. But if it is different, for example because
+  // a price just changed, we stop here. Nobody should see another total on Stripe's page.
+  if (shownTotalCents !== undefined && shownTotalCents !== totals.totalCents) {
+    throw new ShopError(409, 'A price has changed. Please check the new total and try again.');
+  }
   const saved = await client.query(
     `INSERT INTO orders (user_id, status, shipping_cents, tax_cents, total_cents, checkout_key, stock_held, hold_expires_at,
-                         ship_name, ship_street, ship_apt, ship_city, ship_state, ship_zip, ship_country)
-     VALUES ($1, 'pending', $2, $3, $4, $5, TRUE, NOW() + $6 * INTERVAL '1 minute', $7, $8, $9, $10, $11, $12, $13)
+                         ship_name, ship_street, ship_apt, ship_city, ship_state, ship_zip, ship_country,
+                         discount_code_id, discount_code, discount_cents)
+     VALUES ($1, 'pending', $2, $3, $4, $5, TRUE, NOW() + $6 * INTERVAL '1 minute', $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
      RETURNING *`,
     [
       userId, totals.shippingCents, totals.taxCents, totals.totalCents, checkoutKey, HOLD_MINUTES,
       address.name, address.street, address.apt || null, address.city, address.state, address.zip, address.country,
+      discount ? discount.id : null, discount ? discount.code : null, totals.discountCents,
     ],
   );
   const order = saved.rows[0];
@@ -105,8 +137,29 @@ async function findOrSaveOrder(client, userId, items, address, checkoutKey) {
   return order;
 }
 
+// The discount as a Stripe coupon that works once, only for this order.
+// Stripe takes off exactly this amount, so the total is the same as ours to the cent.
+async function createCoupon(stripe, order) {
+  if (order.discount_cents === 0) {
+    return null;
+  }
+  const HOUR = 60 * 60;
+  const coupon = await stripe.client.coupons.create(
+    {
+      name: order.discount_code,
+      amount_off: order.discount_cents,
+      currency: 'usd',
+      duration: 'once',
+      max_redemptions: 1,
+      redeem_by: Math.floor(new Date(order.hold_expires_at).getTime() / 1000) + HOUR,
+    },
+    { idempotencyKey: 'shop-coupon-' + order.id + '-' + order.checkout_key },
+  );
+  return coupon.id;
+}
+
 // What Stripe's page shows. Every amount comes from the saved order.
-function sessionOptions(order, user) {
+function sessionOptions(order, user, couponId) {
   const line = (name, cents, quantity) => ({
     price_data: { currency: 'usd', unit_amount: cents, product_data: { name: name } },
     quantity: quantity,
@@ -126,6 +179,7 @@ function sessionOptions(order, user) {
     allowed_payment_method_types: ['card'], // card also covers Apple Pay and Google Pay
     adaptive_pricing: { enabled: false }, // always US dollars
     line_items: lineItems,
+    ...(couponId ? { discounts: [{ coupon: couponId }] } : {}),
     customer_email: user.email,
     client_reference_id: String(order.id),
     metadata: metadata,

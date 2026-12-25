@@ -7,7 +7,7 @@ import Stripe from 'stripe';
 
 const KNOWN_OPTIONS = [
   'mode', 'allowed_payment_method_types', 'adaptive_pricing', 'line_items', 'customer_email', 'client_reference_id',
-  'metadata', 'payment_intent_data', 'expires_at', 'success_url', 'cancel_url',
+  'metadata', 'payment_intent_data', 'expires_at', 'success_url', 'cancel_url', 'discounts',
 ];
 
 function stripeError(message, code) {
@@ -22,6 +22,7 @@ export function makeFakeStripe(pageAddress = 'https://fake-stripe.test/') {
   const { webhooks } = new Stripe('sk_test_fake_only_for_tests');
   const sessions = new Map();
   const answersByKey = new Map();
+  const coupons = new Map();
 
   async function create(options, { idempotencyKey }) {
     if (fake.isDown) {
@@ -52,6 +53,18 @@ export function makeFakeStripe(pageAddress = 'https://fake-stripe.test/') {
       total += line.price_data.unit_amount * line.quantity;
     }
 
+    for (const { coupon: couponId } of options.discounts || []) {
+      const coupon = coupons.get(couponId);
+      if (!coupon || coupon.used) {
+        throw stripeError('This coupon cannot be used', 'resource_missing');
+      }
+      coupon.used = true;
+      total -= coupon.amount_off;
+    }
+    if (total < 50) {
+      throw stripeError('The total must be at least 50 cents', 'amount_too_small');
+    }
+
     const id = 'cs_test_' + crypto.randomBytes(12).toString('hex');
     const session = {
       id: id,
@@ -68,6 +81,16 @@ export function makeFakeStripe(pageAddress = 'https://fake-stripe.test/') {
     sessions.set(id, session);
     answersByKey.set(idempotencyKey, { sent, session });
     return { ...session };
+  }
+
+  async function createCoupon(options, { idempotencyKey }) {
+    if (!coupons.has(idempotencyKey)) {
+      if (!Number.isInteger(options.amount_off) || options.amount_off < 1 || options.name.length > 40) {
+        throw stripeError('Wrong coupon');
+      }
+      coupons.set(idempotencyKey, { ...options, id: idempotencyKey });
+    }
+    return { ...coupons.get(idempotencyKey) };
   }
 
   function find(id) {
@@ -95,8 +118,10 @@ export function makeFakeStripe(pageAddress = 'https://fake-stripe.test/') {
     webhookSecret,
     isLive: false,
     sessions,
+    coupons,
     client: {
       webhooks,
+      coupons: { create: createCoupon },
       checkout: {
         sessions: {
           create,

@@ -214,3 +214,50 @@ export function checkProduct(product) {
   }
   return '';
 }
+
+// ---------- Discount codes ----------
+
+// " save-10 " -> "SAVE-10", so customers can type it in small letters too.
+export function cleanCode(text) {
+  return clean(text).toUpperCase();
+}
+
+// A date like "2026-12-31T23:59:59.999Z". null means no date.
+function isDate(value) {
+  return typeof value === 'string' && value.length <= 40 && !Number.isNaN(Date.parse(value));
+}
+
+// values is { code, kind, value, minSpendCents, startsAt, endsAt, maxUses, oncePerCustomer }.
+export function checkNewCode(values) {
+  if (!/^[A-Z0-9-]{3,20}$/.test(cleanCode(values.code))) {
+    return 'The code needs 3 to 20 letters or numbers. A dash is fine too.';
+  }
+  if (values.kind !== 'percent' && values.kind !== 'amount') {
+    return 'Please choose percent or dollars.';
+  }
+  if (values.kind === 'percent' && (!Number.isInteger(values.value) || values.value < 1 || values.value > 100)) {
+    return 'The percent must be a whole number from 1 to 100.';
+  }
+  if (values.kind === 'amount' && (!Number.isInteger(values.value) || values.value < 1 || values.value > 100000)) {
+    return 'The amount must be more than $0 and at most $1000.';
+  }
+  if (!Number.isInteger(values.minSpendCents) || values.minSpendCents < 0 || values.minSpendCents > 1000000) {
+    return 'The minimum spend must be $0 to $10000.';
+  }
+  if (values.startsAt !== null && !isDate(values.startsAt)) {
+    return 'The start date is not a real date.';
+  }
+  if (values.endsAt !== null && !isDate(values.endsAt)) {
+    return 'The end date is not a real date.';
+  }
+  if (values.startsAt !== null && values.endsAt !== null && Date.parse(values.endsAt) <= Date.parse(values.startsAt)) {
+    return 'The end date must be after the start date.';
+  }
+  if (values.maxUses !== null && (!Number.isInteger(values.maxUses) || values.maxUses < 1 || values.maxUses > 1000000)) {
+    return 'The maximum uses must be a whole number of 1 or more, or empty.';
+  }
+  if (typeof values.oncePerCustomer !== 'boolean') {
+    return 'Please choose if each customer can use the code only once.';
+  }
+  return '';
+}

@@ -4,27 +4,39 @@
 
 import { ShopError } from '../errors.js';
 
-// Locks the products and returns the order lines with the names and prices from the database.
+// Returns the order lines with the names and prices from the database.
 // items is [{ productId, quantity }] from the browser. Nothing else from the browser is used.
-export async function holdStock(client, items) {
+// lock = true keeps the products locked until the order is saved.
+export async function readLines(client, items, lock) {
   const result = await client.query(
-    'SELECT id, name, price_cents, stock FROM products WHERE id = ANY($1) ORDER BY id FOR UPDATE',
+    'SELECT id, name, price_cents, stock FROM products WHERE id = ANY($1) ORDER BY id' + (lock ? ' FOR UPDATE' : ''),
     [items.map((item) => item.productId)],
   );
-  const lines = items.map((item) => {
+  return items.map((item) => {
     const product = result.rows.find((row) => row.id === item.productId);
     if (!product) {
       throw new ShopError(409, 'A product in your bag is no longer available. Please remove it and try again.');
     }
-    if (product.stock === 0) {
-      throw new ShopError(409, product.name + ' is out of stock now. Please remove it from your bag.');
-    }
-    if (product.stock < item.quantity) {
-      throw new ShopError(409, 'Only ' + product.stock + ' left of ' + product.name + '. Please change your bag.');
-    }
-    return { productId: product.id, name: product.name, priceCents: product.price_cents, quantity: item.quantity };
+    return {
+      productId: product.id,
+      name: product.name,
+      priceCents: product.price_cents,
+      stock: product.stock,
+      quantity: item.quantity,
+    };
   });
+}
+
+// Takes the items out of stock and returns the order lines.
+export async function holdStock(client, items) {
+  const lines = await readLines(client, items, true);
   for (const line of lines) {
+    if (line.stock === 0) {
+      throw new ShopError(409, line.name + ' is out of stock now. Please remove it from your bag.');
+    }
+    if (line.stock < line.quantity) {
+      throw new ShopError(409, 'Only ' + line.stock + ' left of ' + line.name + '. Please change your bag.');
+    }
     await client.query('UPDATE products SET stock = stock - $1 WHERE id = $2', [line.quantity, line.productId]);
   }
   return lines;

@@ -140,6 +140,9 @@ export default function ConfirmationPage({ user, userLoading, onOrderLoaded, onN
         {/* What was paid */}
         <aside className="summary-box">
           <SummaryRow label="Items" value={formatPrice(getOrderSubtotal(order))} />
+          {order.discountCents > 0 && (
+            <SummaryRow label={'Code ' + order.discountCode} value={'−' + formatPrice(order.discountCents)} />
+          )}
           <SummaryRow label="Shipping" value={order.shippingCents === 0 ? 'Free' : formatPrice(order.shippingCents)} />
           <SummaryRow label="Tax" value={formatPrice(order.taxCents)} />
           <SummaryRow label="Total paid" value={formatPrice(getOrderTotal(order))} isTotal />

@@ -3,10 +3,12 @@
 import { useState, useEffect } from 'react';
 import Modal from './Modal';
 import SummaryRow from './SummaryRow';
+import DiscountField from './DiscountField';
 import { formatPrice, calculateTotals } from '../../shared/money';
 import { checkAddressFields, cleanAddress, findStateCode } from '../../shared/validate';
 import { states } from '../../shared/states';
-import { getPayments } from '../api';
+import { getPayments, applyDiscount } from '../api';
+import { FREE_SHIPPING_MIN_CENTS } from '../../shared/shop-config';
 
 // A random key for one try. If the button is clicked twice, the server sees
 // the same key and makes only one order.
@@ -38,7 +40,8 @@ function AddressField({ field, label, error, ...inputProps }) {
   );
 }
 
-export default function CheckoutModal({ lines, user, onPay, onCancel }) {
+// onPay goes to Stripe. onRefresh loads the prices and the stock again.
+export default function CheckoutModal({ lines, user, onPay, onRefresh, onCancel }) {
   // The delivery address, one part per box. The name starts as the account name.
   const [address, setAddress] = useState({
     name: user.name,
@@ -64,8 +67,13 @@ export default function CheckoutModal({ lines, user, onPay, onCancel }) {
       .catch((err) => setError(err.message));
   }, []);
 
-  // Work out the money to show it (the server works it out again from the database prices).
-  const totals = calculateTotals(lines, findStateCode(address.state));
+  // The code the server accepted: { code, kind, value }, or null.
+  const [discount, setDiscount] = useState(null);
+
+  // Work out the money to show it. The server works it out again from the database, with the same rules
+  // from shared/money.js, and stops if its total is different from this one.
+  const totals = calculateTotals(lines, findStateCode(address.state), discount);
+  const lostFreeShipping = totals.subtotalCents >= FREE_SHIPPING_MIN_CENTS && totals.shippingCents > 0;
 
   // Update one part of the address and hide its old message while the customer fixes it.
   function changeField(field, value) {
@@ -98,11 +106,23 @@ export default function CheckoutModal({ lines, user, onPay, onCancel }) {
     setIsPaying(true);
     try {
       // If it works, the browser leaves for Stripe's page.
-      await onPay(cleanAddress(address), checkoutKey);
+      await onPay({
+        address: cleanAddress(address),
+        checkoutKey: checkoutKey,
+        discountCode: discount ? discount.code : undefined,
+        shownTotalCents: totals.totalCents,
+      });
     } catch (err) {
       setError(err.message);
       setIsPaying(false);
       setCheckoutKey(makeCheckoutKey()); // the next try is a new one
+      // Show what is true now: new prices, and no code that stopped working.
+      onRefresh();
+      if (discount) {
+        applyDiscount(discount.code, lines)
+          .then(setDiscount)
+          .catch(() => setDiscount(null));
+      }
     }
   }
 
@@ -198,7 +218,13 @@ export default function CheckoutModal({ lines, user, onPay, onCancel }) {
         <div className="summary-box">
           <SummaryRow label="Subtotal" value={formatPrice(totals.subtotalCents)} />
           <SummaryRow label="Shipping" value={totals.shippingCents === 0 ? 'Free' : formatPrice(totals.shippingCents)} />
+          {lostFreeShipping && (
+            <p className="small muted">
+              With the code your products are under {formatPrice(FREE_SHIPPING_MIN_CENTS)}, so shipping is not free.
+            </p>
+          )}
           <SummaryRow label="Tax" value={formatPrice(totals.taxCents)} />
+          <DiscountField lines={lines} discount={discount} savedCents={totals.discountCents} onChange={setDiscount} />
           <SummaryRow label="Total" value={formatPrice(totals.totalCents)} isTotal />
         </div>
 

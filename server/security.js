@@ -72,3 +72,16 @@ export const checkoutLimit = makeLimit({
   limit: 20,
   keyGenerator: (req) => 'user ' + req.shopUser.id,
 });
+
+// ---------- Discount codes ----------
+// Wrong codes only: 404 is the answer to a code that does not exist (discounts.js). Everything else does not count.
+const countWrongCodes = {
+  windowMs: 15 * MINUTE,
+  skipSuccessfulRequests: true,
+  requestWasSuccessful: (req, res) => res.statusCode !== 404,
+  skip: (req) => !(req.body || {}).discountCode, // a checkout without a code
+};
+
+// 10 wrong codes per person, and 40 per address for someone who makes many accounts.
+export const codeLimit = makeLimit({ ...countWrongCodes, limit: 10, keyGenerator: (req) => 'user ' + req.shopUser.id });
+export const codeAddressLimit = makeLimit({ ...countWrongCodes, limit: 40 });

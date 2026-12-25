@@ -5,8 +5,8 @@ import pool from '../db.js';
 import { ShopError } from '../errors.js';
 import { readId } from '../read-id.js';
 import { requireUser } from '../auth/index.js';
-import { checkoutLimit } from '../security.js';
-import { startCheckout, stopCheckout } from '../payments/checkout.js';
+import { checkoutLimit, codeLimit, codeAddressLimit } from '../security.js';
+import { applyDiscount, startCheckout, stopCheckout } from '../payments/checkout.js';
 import { checkAddress, checkItems, cleanAddress } from '../../shared/validate.js';
 
 // stripe is null when there are no keys in server/.env.
@@ -22,10 +22,21 @@ export default function checkoutRoutes(stripe) {
     res.json({ payments: payments });
   });
 
+  // POST /checkout/discount -> { code, kind, value }  Body: { discountCode, items }
+  router.post('/discount', requireUser, codeAddressLimit, codeLimit, async (req, res) => {
+    const { discountCode, items } = req.body || {};
+    const problem = checkItems(items) || (discountCode ? '' : 'Please enter a code.');
+    if (problem) {
+      throw new ShopError(400, problem);
+    }
+    res.json(await applyDiscount(req.shopUser, discountCode, items));
+  });
+
   // POST /checkout -> { orderId, url }. The browser then goes to url, which is Stripe's page.
-  // Body: { items: [{ productId, quantity }], address: { name, street, apt, city, state, zip }, checkoutKey }
-  router.post('/', requireUser, checkoutLimit, async (req, res) => {
-    const { items, address, checkoutKey } = req.body || {};
+  // Body: { items: [{ productId, quantity }], address: { name, street, apt, city, state, zip }, checkoutKey,
+  //         discountCode (optional), shownTotalCents (the total on the customer's page) }
+  router.post('/', requireUser, checkoutLimit, codeAddressLimit, codeLimit, async (req, res) => {
+    const { items, address, checkoutKey, discountCode, shownTotalCents } = req.body || {};
     const problem = checkItems(items) || checkAddress(address);
     if (problem) {
       throw new ShopError(400, problem);
@@ -33,7 +44,8 @@ export default function checkoutRoutes(stripe) {
     if (typeof checkoutKey !== 'string' || !/^[0-9a-f]{32}$/.test(checkoutKey)) {
       throw new ShopError(400, 'Please refresh the page and try again.');
     }
-    res.json(await startCheckout(stripe, req.shopUser, { items, address: cleanAddress(address), checkoutKey }));
+    const checkout = { items, address: cleanAddress(address), checkoutKey, discountCode, shownTotalCents };
+    res.json(await startCheckout(stripe, req.shopUser, checkout));
   });
 
   // POST /checkout/:id/cancel -> { canceled }. false means the customer already paid.

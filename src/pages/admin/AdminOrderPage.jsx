@@ -114,6 +114,9 @@ export default function AdminOrderPage({ onNavigate }) {
             value={formatPrice(item.priceCents * item.quantity)}
           />
         ))}
+        {order.discountCents > 0 && (
+          <SummaryRow label={'Code ' + order.discountCode} value={'−' + formatPrice(order.discountCents)} />
+        )}
         <SummaryRow label="Shipping" value={shippingText} />
         <SummaryRow label="Tax" value={taxText} />
         <SummaryRow

@@ -50,7 +50,7 @@ export async function seedProducts() {
   });
 }
 
-// Adds the demo accounts and three demo orders. Refuses to run on Neon.
+// Adds the demo accounts, the demo orders and one test code. Refuses to run on Neon.
 export async function addDemoData() {
   requireLocalDatabase(settings.databaseUrl, 'Demo data');
 
@@ -62,6 +62,12 @@ export async function addDemoData() {
         [user.name, user.email, await bcrypt.hash(user.password, 10), user.role],
       );
     }
+
+    // One code to try at checkout: 10% off, as often as you like.
+    await client.query(
+      `INSERT INTO discount_codes (code, kind, value, once_per_customer) VALUES ('TEST10', 'percent', 10, FALSE)
+       ON CONFLICT (code) DO NOTHING`,
+    );
 
     // ON CONFLICT DO NOTHING: orders that are already there stay as they are.
     const added = await client.query(

@@ -168,16 +168,16 @@ They are fine on your computer, but must never exist in the real store, because 
 - [x] **High** Server and browser tests (one photo and two photos)
 
 ### C. Discount codes
-- [ ] **High** Table for the codes, and the code and saved amount in each order
-- [ ] **High** The server checks the code when it is applied and again when Pay is clicked
-- [ ] **High** Same total on the page, on Stripe and in the order. Products only, never a total of zero
-- [ ] **High** A canceled or expired order gives the use back. Two people cannot take the last use
-- [ ] **High** Limit wrong tries
-- [ ] **High** Checkout: "Have a discount code?", Apply, "You save $X", Remove
-- [ ] **High** Admin page "Discount codes"
+- [x] **High** Table for the codes, and the code and saved amount in each order
+- [x] **High** The server checks the code when it is applied and again when Pay is clicked
+- [x] **High** Same total on the page, on Stripe and in the order. Products only, never a total of zero
+- [x] **High** A canceled or expired order gives the use back. Two people cannot take the last use
+- [x] **High** Limit wrong tries
+- [x] **High** Checkout: "Have a discount code?", Apply, "You save $X", Remove
+- [x] **High** Admin page "Discount codes"
 - [ ] **Medium** Code and saved amount in My orders, the admin order page and the order email
-- [ ] **Medium** One test code, only on a local database
-- [ ] **High** Server tests for every rule, and a browser purchase with a code
+- [x] **Medium** One test code, only on a local database
+- [x] **High** Server tests for every rule, and a browser purchase with a code
 
 ### Step 5. Complete the store
 - [ ] **High** Bag saved after refresh, with a message when stock or price changed

@@ -1160,6 +1160,29 @@ a {
   font-weight: 500;
 }
 
+/* Discount code in the checkout, right above the total */
+.discount-link {
+  min-height: 44px;
+  margin: -10px 0;
+}
+
+.discount-row {
+  display: flex;
+  gap: 8px;
+}
+
+.discount-row input {
+  text-transform: uppercase;
+}
+
+.discount-saved {
+  align-items: center;
+}
+
+.discount-saved .link-button {
+  min-height: 44px;
+}
+
 .free-shipping {
   font-weight: 500;
   color: var(--green);
@@ -1323,6 +1346,22 @@ a {
   border-color: var(--red);
 }
 
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.checkbox input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--navy);
+}
+
 .field-error {
   font-size: 13px;
   color: var(--red);
@@ -1430,6 +1469,12 @@ a {
   aspect-ratio: 1 / 1;
   object-fit: cover;
   background: var(--photo-bg);
+}
+
+.table-note {
+  display: block;
+  font-size: 12px;
+  color: var(--gray);
 }
 
 .empty-note {

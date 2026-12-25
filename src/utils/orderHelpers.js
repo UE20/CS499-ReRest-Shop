@@ -28,8 +28,11 @@ export function getOrderSubtotal(order) {
   return calculateSubtotal(order.items);
 }
 
-// Some old pending orders have no shipping and tax (they are null), so we count those as 0.
+// The total saved with the order. Some old pending orders have none, so we show the items.
 export function getOrderTotal(order) {
+  if (order.totalCents !== null) {
+    return order.totalCents;
+  }
   const shipping = order.shippingCents || 0;
   const tax = order.taxCents || 0;
   return getOrderSubtotal(order) + shipping + tax;

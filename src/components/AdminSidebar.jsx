@@ -1,5 +1,4 @@
 // Left menu on the admin pages. Same look as the ReRest admin panel.
-// For this class only the shop parts (Products and Orders) are built.
 import Icon from './Icon';
 import { imageUrl } from '../utils/imageUrl';
 
@@ -27,6 +26,13 @@ export default function AdminSidebar({ activeSection, onNavigate }) {
         >
           <Icon name="receipt" size={20} />
           Orders
+        </button>
+        <button
+          className={activeSection === 'discounts' ? 'admin-link admin-link-active' : 'admin-link'}
+          onClick={() => onNavigate('/admin/discounts')}
+        >
+          <Icon name="tag" size={20} />
+          Discount codes
         </button>
       </nav>
 

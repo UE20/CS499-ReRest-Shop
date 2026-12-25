@@ -9,6 +9,12 @@ export const BASE_PATH = '/shop';
 export const SHIPPING_CENTS = 400; // $4.00
 export const FREE_SHIPPING_MIN_CENTS = 7500; // free from $75.00
 
+// Free shipping counts the products after a discount: an $80 bag with 10% off is $72, so it is not free.
+
+// ---------- Payment ----------
+// Stripe cannot take less than 50 cents, so a discount always leaves at least this much to pay.
+export const MIN_TOTAL_CENTS = 50;
+
 // ---------- Sales tax ----------
 // The owner has not decided yet, so no tax is charged.
 // While TAX_DECIDED is false the server refuses to take live payments.

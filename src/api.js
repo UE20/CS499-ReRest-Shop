@@ -78,6 +78,12 @@ export function getPayments() {
   return request('/checkout');
 }
 
+// Sends back { code, kind, value } when the code works for this bag.
+export function applyDiscount(discountCode, lines) {
+  const items = lines.map((line) => ({ productId: line.productId, quantity: line.quantity }));
+  return request('/checkout/discount', 'POST', { discountCode: discountCode, items: items });
+}
+
 // Sends back { orderId, url }. url is Stripe's payment page.
 export function startCheckout(checkout) {
   return request('/checkout', 'POST', checkout);
@@ -113,6 +119,19 @@ export function savePhotoOrder(productId, photoIds) {
 
 export function deletePhoto(productId, photoId) {
   return request('/admin/products/' + productId + '/photos/' + photoId, 'DELETE');
+}
+
+// These three send back the list of all codes.
+export function getDiscounts() {
+  return request('/admin/discounts');
+}
+
+export function createDiscount(values) {
+  return request('/admin/discounts', 'POST', values);
+}
+
+export function setDiscountActive(id, isActive) {
+  return request('/admin/discounts/' + id, 'PATCH', { isActive: isActive });
 }
 
 export function getAllOrders() {

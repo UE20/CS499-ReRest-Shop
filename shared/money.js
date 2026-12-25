@@ -4,6 +4,7 @@
 import {
   SHIPPING_CENTS,
   FREE_SHIPPING_MIN_CENTS,
+  MIN_TOTAL_CENTS,
   TAX_PERCENT_BY_STATE,
   TAX_ON_SHIPPING,
 } from './shop-config.js';
@@ -30,6 +31,14 @@ export function calculateSubtotal(lines) {
   return subtotal;
 }
 
+// How much a code takes off the products. It never takes off more than they cost.
+// discount is { kind: 'percent', value: 10 } or { kind: 'amount', value: 500 }.
+export function calculateDiscount(subtotalCents, discount) {
+  const cents = discount.kind === 'percent' ? Math.round((subtotalCents * discount.value) / 100) : discount.value;
+  return Math.min(cents, subtotalCents);
+}
+
+// Both of these get the products after the discount.
 export function calculateShipping(subtotalCents) {
   return subtotalCents >= FREE_SHIPPING_MIN_CENTS ? 0 : SHIPPING_CENTS;
 }
@@ -42,15 +51,26 @@ export function calculateTax(subtotalCents, shippingCents, state) {
 }
 
 // Every amount of one order. The server uses this for the real order, React only to show it.
-export function calculateTotals(lines, state) {
+// discount is null when there is no code. It only lowers the products, never the shipping.
+export function calculateTotals(lines, state, discount = null) {
   const subtotalCents = calculateSubtotal(lines);
-  const shippingCents = calculateShipping(subtotalCents);
-  const taxCents = calculateTax(subtotalCents, shippingCents, state);
+  let discountCents = discount ? calculateDiscount(subtotalCents, discount) : 0;
+  const shippingCents = calculateShipping(subtotalCents - discountCents);
+
+  // The total can never be zero, for example with a 100% code and free shipping.
+  const missingCents = MIN_TOTAL_CENTS - (subtotalCents - discountCents + shippingCents);
+  if (discountCents > 0 && missingCents > 0) {
+    discountCents = Math.max(discountCents - missingCents, 0);
+  }
+
+  const productsCents = subtotalCents - discountCents;
+  const taxCents = calculateTax(productsCents, shippingCents, state);
   return {
     subtotalCents: subtotalCents,
+    discountCents: discountCents,
     shippingCents: shippingCents,
     taxCents: taxCents,
-    totalCents: subtotalCents + shippingCents + taxCents,
+    totalCents: productsCents + shippingCents + taxCents,
   };
 }
 

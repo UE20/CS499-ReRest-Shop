@@ -87,7 +87,14 @@ export default function MyOrdersPage({ user, userLoading, onNavigate, onLoginCli
                   <td>
                     <span className={'status status-' + order.status}>{statusLabels[order.status]}</span>
                   </td>
-                  <td>{formatPrice(getOrderTotal(order))}</td>
+                  <td>
+                    {formatPrice(getOrderTotal(order))}
+                    {order.discountCents > 0 && (
+                      <span className="table-note">
+                        {order.discountCode} · saved {formatPrice(order.discountCents)}
+                      </span>
+                    )}
+                  </td>
                   <td>
                     <button className="link-button" onClick={() => onNavigate('/orders/' + order.id)}>
                       View order →

@@ -5,6 +5,7 @@ import { requireAdmin } from '../auth/index.js';
 import { addProductRoutes } from './admin-products.js';
 import { addPhotoRoutes } from './admin-photos.js';
 import { addOrderRoutes } from './admin-orders.js';
+import { addDiscountRoutes } from './admin-discounts.js';
 
 const router = express.Router();
 
@@ -14,5 +15,6 @@ router.use(requireAdmin);
 addProductRoutes(router);
 addPhotoRoutes(router);
 addOrderRoutes(router);
+addDiscountRoutes(router);
 
 export default router;

@@ -43,6 +43,8 @@ export async function loadOrders(whereText, values) {
     status: row.status,
     shippingCents: row.shipping_cents,
     taxCents: row.tax_cents,
+    discountCode: row.discount_code,
+    discountCents: row.discount_cents,
     totalCents: row.total_cents,
     refundedCents: row.refunded_cents,
     closeReason: row.close_reason,

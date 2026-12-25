@@ -39,6 +39,10 @@ export function fakeStripePage(fake, server) {
       (line) => `<li><span>${escapeHtml(line.price_data.product_data.name)} × ${line.quantity}</span>
         <span>${formatPrice(line.price_data.unit_amount * line.quantity)}</span></li>`,
     );
+    for (const { coupon } of session.options.discounts || []) {
+      const { name, amount_off: amountOff } = fake.coupons.get(coupon);
+      lines.push(`<li><span>${escapeHtml(name)}</span><span>−${formatPrice(amountOff)}</span></li>`);
+    }
     const note = req.query.declined ? '<p role="alert"><strong>The card was declined. Try again or cancel.</strong></p>' : '';
     res.send(page(`<ul>${lines.join('')}</ul><p><strong>Total ${formatPrice(session.amount_total)}</strong></p>${note}
       <form method="post">
