@@ -121,12 +121,12 @@ They are fine on your computer, but must never exist in the real store, because 
 
 ### Step 2. Database (ready for Neon)
 - [x] **High** First: `db:setup` and `npm test` refuse any database that is not on this computer
-- [ ] **High** Update Vite and the other packages, remove `npm run deploy`
-- [ ] **High** One settings file for the server: reads `server/.env`, uses SSL for Neon, works with local Postgres
-- [ ] **High** Numbered migrations (`001_...sql`) that run once each and never delete data. `db:setup` no longer drops tables
-- [ ] **High** Money in cents, with keys, checks and indexes
-- [ ] **High** Seed for products only. Demo users and demo orders in their own script that only runs on a local database
-- [ ] **High** Tests make their own throwaway local database and refuse to run on anything else
+- [x] **High** Update Vite and the other packages, remove `npm run deploy`
+- [x] **High** One settings file for the server: reads `server/.env`, uses SSL for Neon, works with local Postgres
+- [x] **High** Numbered migrations (`001_...sql`) that run once each and never delete data. `db:setup` no longer drops tables
+- [x] **High** Money in cents, with keys, checks and indexes
+- [x] **High** Seed for products only. Demo users and demo orders in their own script that only runs on a local database
+- [x] **High** Tests make their own throwaway local database and refuse to run on anything else
 
 ### Step 3. Accounts and security
 - [ ] **High** Sessions saved in the database, with httpOnly cookies (secure on the real site)
