@@ -9,6 +9,6 @@ export function imageUrl(path) {
   if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:')) {
     return path;
   }
-  // BASE_URL is "/CS499-ReRest-Shop/" (from vite.config.js), so drop any "/" at the start.
+  // BASE_URL is "/shop/" (from vite.config.js), so drop any "/" at the start.
   return import.meta.env.BASE_URL + path.replace(/^\/+/, '');
 }

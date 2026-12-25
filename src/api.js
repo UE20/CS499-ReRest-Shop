@@ -1,8 +1,8 @@
 // Small fetch helpers for talking to the Express API.
 // Pages import these instead of writing fetch() calls everywhere.
 
-// Set VITE_API_URL when the server is hosted somewhere else.
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+// The API lives next to the site: /shop/api. BASE_URL is "/shop/" (from vite.config.js).
+const API_URL = import.meta.env.BASE_URL + 'api';
 
 // Sends one request and returns the JSON.
 // If the server sends an error, we throw it so the page can show the message.
@@ -31,55 +31,55 @@ async function request(path, method = 'GET', body = null) {
 // ---------- Products ----------
 
 export function getProducts() {
-  return request('/api/products');
+  return request('/products');
 }
 
 export function getProduct(id) {
-  return request('/api/products/' + id);
+  return request('/products/' + id);
 }
 
 export function createProduct(product) {
-  return request('/api/products', 'POST', product);
+  return request('/products', 'POST', product);
 }
 
 export function updateProduct(id, product) {
-  return request('/api/products/' + id, 'PUT', product);
+  return request('/products/' + id, 'PUT', product);
 }
 
 export function deleteProduct(id) {
-  return request('/api/products/' + id, 'DELETE');
+  return request('/products/' + id, 'DELETE');
 }
 
 // ---------- Sign in ----------
 
 export function logIn(email, password) {
-  return request('/api/auth/login', 'POST', { email: email, password: password });
+  return request('/auth/login', 'POST', { email: email, password: password });
 }
 
 export function signUp(name, email, password) {
-  return request('/api/auth/signup', 'POST', { name: name, email: email, password: password });
+  return request('/auth/signup', 'POST', { name: name, email: email, password: password });
 }
 
 // ---------- Orders ----------
 
 // All orders (admin page)
 export function getAllOrders() {
-  return request('/api/orders');
+  return request('/orders');
 }
 
 // Only the orders of one customer (My orders page)
 export function getMyOrders(email) {
-  return request('/api/orders?email=' + encodeURIComponent(email));
+  return request('/orders?email=' + encodeURIComponent(email));
 }
 
 export function getOrder(id) {
-  return request('/api/orders/' + id);
+  return request('/orders/' + id);
 }
 
 export function placeOrder(order) {
-  return request('/api/orders', 'POST', order);
+  return request('/orders', 'POST', order);
 }
 
 export function updateOrderStatus(id, status) {
-  return request('/api/orders/' + id, 'PATCH', { status: status });
+  return request('/orders/' + id, 'PATCH', { status: status });
 }

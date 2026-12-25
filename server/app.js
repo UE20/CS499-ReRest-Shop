@@ -2,26 +2,27 @@
 // index.js starts it. The tests import it without starting the server.
 
 import express from 'express';
-import cors from 'cors';
+import { BASE_PATH } from '../shared/shop-config.js';
 import productRoutes from './routes/products.js';
 import orderRoutes from './routes/orders.js';
 import authRoutes from './routes/auth.js';
 
 const app = express();
 
-// cors lets the React site (another port or GitHub Pages) call this API.
-app.use(cors());
+// The API lives under the shop's path, like example.com/shop/api
+const API = BASE_PATH + '/api';
+
 // Read JSON bodies into req.body
 app.use(express.json());
 
 // Quick check that the server is up.
-app.get('/api', (req, res) => {
+app.get(API, (req, res) => {
   res.json({ message: 'ReRest Shop API is running.' });
 });
 
-app.use('/api/products', productRoutes);
-app.use('/api/orders', orderRoutes);
-app.use('/api/auth', authRoutes);
+app.use(API + '/products', productRoutes);
+app.use(API + '/orders', orderRoutes);
+app.use(API + '/auth', authRoutes);
 
 // No route matched
 app.use((req, res) => {
