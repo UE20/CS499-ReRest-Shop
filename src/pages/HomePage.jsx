@@ -1,9 +1,14 @@
 // Shop home: a short welcome and the hygiene kits.
 // The products come from App, which loads them from the API.
+import { Link } from 'react-router-dom';
+import LoadError from '../components/LoadError';
 import ProductCard from '../components/ProductCard';
 import { imageUrl } from '../utils/imageUrl';
+import { usePageInfo } from '../utils/usePageInfo';
 
-export default function HomePage({ products, loading, error, onAddToBag, onNavigate }) {
+export default function HomePage({ products, loading, error, onRetry, onAddToBag }) {
+  usePageInfo('');
+
   // The home page shows up to 3 kits. The full list is on the catalog page.
   const kits = products.filter((product) => product.category === 'Hygiene kits').slice(0, 3);
 
@@ -20,9 +25,9 @@ export default function HomePage({ products, loading, error, onAddToBag, onNavig
               <br />
               Hygiene kits for wherever life takes you.
             </p>
-            <button className="btn btn-primary" onClick={() => onNavigate('/shop')}>
+            <Link className="btn btn-primary" to="/products">
               Explore the collection
-            </button>
+            </Link>
           </div>
           <img
             className="hero-photo"
@@ -38,27 +43,21 @@ export default function HomePage({ products, loading, error, onAddToBag, onNavig
 
         {/* While the products load, or if the server could not be reached */}
         {loading && <p className="muted">Loading...</p>}
-        {error && (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        )}
+        {error && <LoadError message={error} onRetry={onRetry} />}
+        {!loading && !error && products.length === 0 && <p className="muted">There are no products in the shop right now.</p>}
 
         {/* The kits as cards */}
         <div className="product-grid">
           {kits.map((product) => (
-            <ProductCard
-              key={product.id}
-              product={product}
-              onOpen={(id) => onNavigate('/product/' + id)}
-              onAddToBag={onAddToBag}
-            />
+            <ProductCard key={product.id} product={product} onAddToBag={onAddToBag} />
           ))}
         </div>
 
-        <button className="link-button" onClick={() => onNavigate('/shop')}>
-          Shop all {products.length} products →
-        </button>
+        {products.length > 0 && (
+          <Link className="link-button" to="/products">
+            Shop all {products.length} products →
+          </Link>
+        )}
       </section>
     </>
   );

@@ -1,6 +1,7 @@
 // The round avatar for a signed-in user, with a small menu under it.
 // Same idea as the profile menu on the ReRest site.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import Icon from './Icon';
 
 // "Abdo Ey" -> "AE"
@@ -15,29 +16,45 @@ function getInitials(name) {
   return initials.slice(0, 2).toUpperCase();
 }
 
-export default function AccountMenu({ user, onNavigate, onSignOut }) {
+export default function AccountMenu({ user, onSignOut }) {
   // true when the menu is open
   const [isOpen, setIsOpen] = useState(false);
 
-  // Close the menu first, then go to the page.
-  function goToPage(path) {
+  const buttonRef = useRef(null);
+
+  function close() {
     setIsOpen(false);
-    onNavigate(path);
+  }
+
+  // Escape closes the menu and puts the keyboard back on the button.
+  function handleKeyDown(event) {
+    if (event.key === 'Escape' && isOpen) {
+      close();
+      buttonRef.current.focus();
+    }
+  }
+
+  // The Tab key left the menu, so close it.
+  function handleBlur(event) {
+    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+      close();
+    }
   }
 
   // Close the menu and sign out.
   function handleLogOutClick() {
-    setIsOpen(false);
+    close();
     onSignOut();
   }
 
   return (
-    <div className="account">
+    <div className="account" onKeyDown={handleKeyDown} onBlur={handleBlur}>
       <button
+        ref={buttonRef}
         className="account-button"
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
-        aria-label="Account menu"
+        aria-label={getInitials(user.name) + ', Account menu'}
       >
         <span className="avatar">{getInitials(user.name)}</span>
         <Icon name="chevronDown" size={18} />
@@ -46,7 +63,7 @@ export default function AccountMenu({ user, onNavigate, onSignOut }) {
       {isOpen && (
         <>
           {/* Clicking anywhere outside the menu closes it */}
-          <div className="menu-backdrop" onClick={() => setIsOpen(false)} />
+          <div className="menu-backdrop" onClick={close} />
 
           <div className="account-menu">
             <div className="account-info">
@@ -58,20 +75,20 @@ export default function AccountMenu({ user, onNavigate, onSignOut }) {
             </div>
 
             {/* Menu links */}
-            <button className="menu-item" onClick={() => goToPage('/orders')}>
+            <Link className="menu-item" to="/orders" onClick={close}>
               <Icon name="receipt" size={20} />
               My orders
-            </button>
+            </Link>
 
             {/* Only admins see the admin panel link */}
             {user.role === 'admin' && (
-              <button className="menu-item" onClick={() => goToPage('/admin/products')}>
+              <Link className="menu-item" to="/admin/products" onClick={close}>
                 <Icon name="shield" size={20} />
                 <span>
                   Admin panel
                   <span className="menu-item-note">Shown only to admins</span>
                 </span>
-              </button>
+              </Link>
             )}
 
             <button className="menu-item menu-item-danger" onClick={handleLogOutClick}>

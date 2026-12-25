@@ -1,16 +1,18 @@
 // Admin: one form for both "Add product" and "Edit product".
-// Add sends POST /api/products and Edit sends PUT /api/products/:id.
 import { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
-import { categories } from '../../data/products';
-import { getProduct, createProduct, updateProduct } from '../../api';
-import { imageUrl } from '../../utils/imageUrl';
-import { checkProduct } from '../../utils/validate';
+import { Link, useLocation, useParams } from 'react-router-dom';
+import PhotoEditor from './PhotoEditor';
+import { categories } from '../../../shared/categories';
+import { getAdminProduct, createProduct, updateProduct } from '../../api';
+import { dollarsToCents } from '../../../shared/money';
+import { checkProduct } from '../../../shared/validate';
+import { usePageInfo } from '../../utils/usePageInfo';
 
 // The page: on /admin/products/3/edit it loads product 3 first,
 // on /admin/products/new it shows an empty form right away.
-export default function ProductFormPage({ onSaved, onNavigate }) {
+export default function ProductFormPage({ onSaved, onPhotosChanged }) {
   const { id } = useParams();
+  usePageInfo(id ? 'Edit product (admin)' : 'Add product (admin)', { isPrivate: true });
 
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(id !== undefined);
@@ -20,7 +22,7 @@ export default function ProductFormPage({ onSaved, onNavigate }) {
     if (id === undefined) {
       return;
     }
-    getProduct(id)
+    getAdminProduct(id)
       .then((data) => setProduct(data))
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
@@ -35,9 +37,9 @@ export default function ProductFormPage({ onSaved, onNavigate }) {
         <p className="form-error" role="alert">
           {error}
         </p>
-        <button className="btn btn-secondary" onClick={() => onNavigate('/admin/products')}>
+        <Link className="btn btn-secondary" to="/admin/products">
           Back to products
-        </button>
+        </Link>
       </>
     );
   }
@@ -47,14 +49,20 @@ export default function ProductFormPage({ onSaved, onNavigate }) {
       key={id || 'new'}
       product={product}
       onSaved={onSaved}
-      onCancel={() => onNavigate('/admin/products')}
+      onPhotosChanged={(changed) => {
+        setProduct(changed);
+        onPhotosChanged(); // the shop pages show the new photos too
+      }}
     />
   );
 }
 
 // The form itself. product is null when adding a new product.
-function ProductForm({ product, onSaved, onCancel }) {
+function ProductForm({ product, onSaved, onPhotosChanged }) {
   const isEditing = product !== null;
+  // "Product saved. Now you can add photos." comes here right after adding a product.
+  const location = useLocation();
+  const savedMessage = location.state ? location.state.message : '';
 
   // Every input is "controlled": its value comes from state, and typing
   // updates the state. Editing starts with the product's current values.
@@ -62,9 +70,11 @@ function ProductForm({ product, onSaved, onCancel }) {
   const [summary, setSummary] = useState(isEditing ? product.summary : '');
   const [description, setDescription] = useState(isEditing ? product.description : '');
   const [category, setCategory] = useState(isEditing ? product.category : '');
-  const [price, setPrice] = useState(isEditing ? String(product.price) : '');
+  const [price, setPrice] = useState(isEditing ? (product.priceCents / 100).toFixed(2) : '');
+  // startStock is the number the form began with. Only the difference is sent (see the server).
+  const [startStock, setStartStock] = useState(isEditing ? product.stock : 0);
   const [stock, setStock] = useState(isEditing ? String(product.stock) : '');
-  const [image, setImage] = useState(isEditing ? product.image : '');
+  const [isHidden, setIsHidden] = useState(isEditing ? product.isHidden : false);
   const [includesText, setIncludesText] = useState(isEditing ? product.includes.join('\n') : '');
   const [error, setError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -75,14 +85,6 @@ function ProductForm({ product, onSaved, onCancel }) {
   async function handleSubmit(event) {
     event.preventDefault();
     setError('');
-
-    // Check the form before saving. The server checks it again.
-    // price and stock are still text here, so "12.345" or an empty box is caught.
-    const problem = checkProduct({ name, category, price, stock, image });
-    if (problem) {
-      setError(problem);
-      return;
-    }
 
     // Turn the text box into a list: one item per line, empty lines skipped.
     const includes = includesText
@@ -95,24 +97,36 @@ function ProductForm({ product, onSaved, onCancel }) {
       summary: summary.trim(),
       description: description.trim(),
       category: category,
-      price: Number(price), // inputs give us text, so turn these into numbers
-      stock: Number(stock),
-      image: image.trim(),
+      priceCents: dollarsToCents(price), // "18.50" becomes 1850, a wrong price becomes null
+      stockChange: stock.trim() === '' || Number(stock) < 0 ? null : Number(stock) - startStock, // inputs give us text
       includes: isKit ? includes : [],
+      isHidden: isHidden,
     };
+
+    // Check the form before saving. The server checks it again.
+    const problem = checkProduct(productData);
+    if (problem) {
+      setError(problem);
+      return;
+    }
 
     // Send it to the server. The database gives new products an id.
     setIsSaving(true);
     try {
-      if (isEditing) {
-        await updateProduct(product.id, productData);
-      } else {
-        await createProduct(productData);
-      }
-      onSaved(); // App reloads the products and shows "Product saved."
+      const saved = isEditing ? await updateProduct(product.id, productData) : await createProduct(productData);
+      onSaved(saved, !isEditing); // App reloads the products and shows "Product saved."
     } catch (err) {
       setError(err.message);
       setIsSaving(false);
+      // Maybe someone just bought it. Show the stock of this moment, so the admin can correct it.
+      if (isEditing && productData.stockChange !== 0) {
+        getAdminProduct(product.id)
+          .then((fresh) => {
+            setStartStock(fresh.stock);
+            setStock(String(fresh.stock));
+          })
+          .catch(() => {});
+      }
     }
   }
 
@@ -120,6 +134,7 @@ function ProductForm({ product, onSaved, onCancel }) {
     <>
       <h1 className="page-title">{isEditing ? 'Edit product' : 'Add product'}</h1>
       <p className="page-subtitle">Product information appears in your shop.</p>
+      {savedMessage && <p className="saved-message">{savedMessage}</p>}
 
       <div className="form-layout">
         <form className="form" onSubmit={handleSubmit} noValidate>
@@ -205,18 +220,6 @@ function ProductForm({ product, onSaved, onCancel }) {
             </div>
           </div>
 
-          <div className="field">
-            <label htmlFor="product-image">Product image</label>
-            <p className="field-help">Paste a link that starts with https://, or a local path like images/products/photo.jpg.</p>
-            <input
-              id="product-image"
-              type="text"
-              placeholder="Enter image URL"
-              value={image}
-              onChange={(event) => setImage(event.target.value)}
-            />
-          </div>
-
           {/* Only kits have a list of what is inside */}
           {isKit && (
             <div className="field">
@@ -232,6 +235,11 @@ function ProductForm({ product, onSaved, onCancel }) {
             </div>
           )}
 
+          <label className="checkbox">
+            <input type="checkbox" checked={!isHidden} onChange={(event) => setIsHidden(!event.target.checked)} />
+            Show in the shop
+          </label>
+
           {error && (
             <p className="form-error" role="alert">
               {error}
@@ -243,23 +251,17 @@ function ProductForm({ product, onSaved, onCancel }) {
               {isSaving && 'Saving...'}
               {!isSaving && (isEditing ? 'Save changes' : 'Create product')}
             </button>
-            <button className="btn btn-secondary" type="button" onClick={onCancel}>
+            <Link className="btn btn-secondary" to="/admin/products">
               Cancel
-            </button>
+            </Link>
           </div>
         </form>
 
-        <div>
-          {/* Shows the image so the admin can check the link */}
-          <div className="image-preview">
-            {image ? (
-              <img src={imageUrl(image)} alt="Product preview" />
-            ) : (
-              <p className="muted">Preview appears after adding an image URL.</p>
-            )}
-          </div>
-          <p className="small muted">Image preview</p>
-        </div>
+        {isEditing ? (
+          <PhotoEditor product={product} onChange={onPhotosChanged} />
+        ) : (
+          <p className="muted">Save the product first. Then you can add photos here.</p>
+        )}
       </div>
     </>
   );

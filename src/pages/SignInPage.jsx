@@ -1,12 +1,23 @@
 // Sign in and sign up. The shop has no separate account: this is the same
 // ReRest account people use on the restroom finder.
-// The server checks the email and the hashed password in the database.
+// The server checks the password and answers with a cookie that keeps the person signed in.
 import { useState } from 'react';
-import { demoUsers } from '../data/users';
+import { Navigate, useLocation } from 'react-router-dom';
 import { logIn, signUp } from '../api';
-import { checkLogIn, checkSignUp } from '../utils/validate';
+import { checkLogIn, checkSignUp } from '../../shared/validate';
+import { demoUsers } from '../../shared/demo-users';
+import { usePageInfo } from '../utils/usePageInfo';
 
-export default function SignInPage({ message, onSignIn }) {
+// The demo buttons only show while developing (npm run dev).
+// In the built site DEV is false, so the demo accounts are not even in the code.
+const shownDemoUsers = import.meta.env.DEV ? demoUsers : [];
+
+// onSignIn tells App who it is. Then this page sends the person back to where they came from.
+export default function SignInPage({ user, onSignIn }) {
+  usePageInfo('Sign in', { isPrivate: true });
+  const location = useLocation();
+  const cameFrom = location.state && location.state.from ? location.state.from : '/';
+
   const [mode, setMode] = useState('signin'); // 'signin' or 'signup'
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -42,14 +53,13 @@ export default function SignInPage({ message, onSignIn }) {
     setIsSending(true);
 
     try {
-      // POST /api/auth/login or /api/auth/signup. Both send back the account.
-      let account;
+      let data;
       if (mode === 'signin') {
-        account = await logIn(email.trim(), password);
+        data = await logIn(email.trim(), password);
       } else {
-        account = await signUp(name.trim(), email.trim(), password);
+        data = await signUp(name.trim(), email.trim(), password);
       }
-      onSignIn(account);
+      onSignIn(data.user);
     } catch (err) {
       // For example "Email or password is not correct."
       setError(err.message);
@@ -57,20 +67,27 @@ export default function SignInPage({ message, onSignIn }) {
     }
   }
 
+  if (user) {
+    return <Navigate to={cameFrom} replace />;
+  }
+
   return (
     <section className="signin-page">
-      {message && <p className="signin-message">{message}</p>}
+      <h1 className="visually-hidden">{mode === 'signin' ? 'Sign in' : 'Sign up'}</h1>
+      {cameFrom === '/bag' && <p className="signin-message">Sign in to check out. Your bag is saved.</p>}
 
       {/* Tabs above the form */}
       <div className="signin-tabs">
         <button
           className={mode === 'signup' ? 'signin-tab signin-tab-active' : 'signin-tab'}
+          aria-pressed={mode === 'signup'}
           onClick={() => switchMode('signup')}
         >
           Sign Up
         </button>
         <button
           className={mode === 'signin' ? 'signin-tab signin-tab-active' : 'signin-tab'}
+          aria-pressed={mode === 'signin'}
           onClick={() => switchMode('signin')}
         >
           Sign In
@@ -87,6 +104,7 @@ export default function SignInPage({ message, onSignIn }) {
               <input
                 id="name"
                 type="text"
+                autoComplete="name"
                 placeholder="Enter your name"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
@@ -100,6 +118,7 @@ export default function SignInPage({ message, onSignIn }) {
             <input
               id="email"
               type="email"
+              autoComplete="email"
               placeholder="Enter your email here"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
@@ -112,6 +131,7 @@ export default function SignInPage({ message, onSignIn }) {
             <input
               id="password"
               type="password"
+              autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
               placeholder={mode === 'signup' ? 'At least 8 characters, with a letter and a number' : 'Enter your password'}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
@@ -135,16 +155,18 @@ export default function SignInPage({ message, onSignIn }) {
       </div>
 
       {/* Quick buttons that fill in a demo account */}
-      <div className="demo-box">
-        <p className="demo-title">Demo accounts for this prototype</p>
-        <div className="demo-buttons">
-          {demoUsers.map((account) => (
-            <button key={account.email} className="btn btn-secondary" onClick={() => fillDemoAccount(account)}>
-              {account.role === 'admin' ? 'Admin' : 'Customer'}: {account.email}
-            </button>
-          ))}
+      {shownDemoUsers.length > 0 && (
+        <div className="demo-box">
+          <p className="demo-title">Demo accounts (only on this computer)</p>
+          <div className="demo-buttons">
+            {shownDemoUsers.map((account) => (
+              <button key={account.email} className="btn btn-secondary" onClick={() => fillDemoAccount(account)}>
+                {account.role === 'admin' ? 'Admin' : 'Customer'}: {account.email}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </section>
   );
 }

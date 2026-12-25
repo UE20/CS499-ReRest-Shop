@@ -8,14 +8,14 @@ My Milestone 1 proposal and wireframes are in [`MILESTONE-1.md`](./MILESTONE-1.m
 ---
 
 ## <mark>1. About</mark>
-ReRest Shop is the online store for **ReRest**, my restroom finder website. It sells hygiene kits, travel bags, wipes and sanitizer. Customers can browse the products, add them to a bag, sign in and place an order. The admin can add, edit and delete products and mark orders as shipped.
+ReRest Shop is the online store for **ReRest**, my restroom finder website. It sells hygiene kits, travel bags, wipes and sanitizer. Customers can browse the products, add them to a bag, sign in and place an order. The admin manages products, photos, stock, orders and discount codes.
 
-The GitHub Pages site is only the front end. It needs the Express server running to load products, so on GitHub Pages it shows a "Could not reach the shop server" message unless the server is running on your computer.
+The version I submitted for class is the tag `cs499-final`, and the live URL above still shows its front end. The `shop-ready` branch turns the project into a real store. The plan and what is done are in [`docs/SHOP-PLAN.md`](./docs/SHOP-PLAN.md).
 
 ---
 
 ## <mark>2. Screenshots</mark>
-These follow my Milestone 1 wireframes.
+These follow my Milestone 1 wireframes. They show the class version.
 
 | Shop home | Product page |
 |---|---|
@@ -30,34 +30,41 @@ These follow my Milestone 1 wireframes.
 ## <mark>3. Technologies Used</mark>
 | Part | Technology |
 |---|---|
-| Front end | React 19, Vite, React Router (`HashRouter`) |
-| Back end | Node.js, Express 5, `cors` |
-| Database | PostgreSQL with the `pg` package |
-| Passwords | `bcryptjs` (only the hash is saved) |
+| Front end | React 19, Vite, React Router |
+| Fonts | Poppins and Alexandria (`@fontsource`), served by the shop itself |
+| Back end | Node.js, Express 5 |
+| Database | PostgreSQL with the `pg` package (local, or Neon later) |
+| Payments | Stripe Checkout, test mode (`stripe`) |
+| Photos | `sharp` makes small versions. Saved on the server, or on Cloudinary with keys |
+| Emails | Resend, off without a key |
+| Security | `bcryptjs` for passwords, `helmet` for safe headers, `express-rate-limit` for limits |
 | Settings | `dotenv` for `server/.env` |
-| Testing | `node:test` and `supertest` |
+| Testing | `node:test` and `supertest`, `playwright-core` with Chrome, `axe-core` for accessibility |
 | Linting | `oxlint` |
-| Hosting | GitHub Pages (`gh-pages`) for the front end |
 
 ---
 
 ## <mark>4. Features</mark>
 **Customers**
 - Shop home with the hygiene kits, and a collection page with search, category filter and sort by price
-- Product page with photo, stock, quantity and the items inside each kit
-- Bag with quantity buttons, remove, and how much is left for free shipping ($75)
-- Sign up and sign in (one account for the restroom finder and the shop)
-- Demo checkout with a delivery address form. Each box shows its own message if something is wrong
-- Order confirmation, My orders and order details
+- Product page with several photos (swipe on a phone), stock, quantity and the items inside each kit
+- Bag with quantity buttons, remove, and how much is left for free shipping ($75). It is still there after a refresh, and says when a price or the stock changed
+- Sign up, sign in and stay signed in
+- Checkout with a delivery address form and an optional discount code, then payment on Stripe's own page. The shop never sees a card
+- Order confirmation, My orders and order details with the tracking number. A payment that is not finished can be continued or canceled
+- Emails for "order received" and "order shipped" (with a Resend key)
+- About, Contact, FAQ, Shipping, Returns, Terms and Privacy. They are drafts until I approve them
 
 **Admin**
-- Product list with add, edit and delete (asks before deleting)
-- Orders list with search, and one order page where a paid order can be marked as shipped
-- Admin pages only show for admin accounts
+- Products: add, edit, hide, photos in order, stock and a low-stock warning. Nothing is ever deleted
+- Orders: search, filter, sales totals, and each paid order goes from paid to packed, shipped and delivered, with a tracking number
+- Discount codes: percent or dollars, dates, minimum spend, maximum uses, once per customer
+- The server checks the admin role on every admin route
 
 **Everywhere**
 - "Loading..." while waiting, a clear error if something fails, and a message like "Product saved." when a change works
 - Every form is checked in React and again in Express
+- Works at 390, 834 and 1440 px, with the keyboard, and with screen readers
 
 ---
 
@@ -74,207 +81,199 @@ npm install
 createdb rerest_shop
 ```
 
-**3. Add `server/.env`.** Copy `server/.env.example` to `server/.env` and put in your Postgres login:
-```
-DATABASE_URL=postgresql://postgres:yourpassword@localhost:5432/rerest_shop
-PORT=3001
-```
+**3. Add `server/.env`.** Copy `server/.env.example` to `server/.env` and put your Postgres login in `DATABASE_URL`. Every setting has a short explanation in that file. All keys can stay empty. [`docs/SETUP-KEYS.md`](./docs/SETUP-KEYS.md) explains how to get them.
 
-**4. Make the tables and add the starting data.** This uses the `DATABASE_URL` from `server/.env`.
+**4. Make the tables and add the products and demo accounts**
 ```
 npm run db:setup
 ```
 
 **5. Start the server and the site** (two terminals)
 ```
-npm run server
+npm run server:fake
 npm run dev
 ```
 
-Then open the link from `npm run dev`.
+Then open http://localhost:5174/shop/
+
+**Try it on a phone** (same Wi-Fi as the computer, only at home)
+```
+npm run build
+PORT=3001 SITE_URL=http://$(ipconfig getifaddr en0):3001 npm run server:fake
+```
+Stop the other server first. Then `ipconfig getifaddr en0` shows the number for the phone: open `http://THAT-NUMBER:3001/shop/`
 
 | Command | What it does |
 |---|---|
-| `npm run server` | Runs the Express API on port 3001 |
-| `npm run db:setup` | Runs `server/sql/setup.js`, which runs `schema.sql` then `seed.sql` (this resets the data) |
+| `npm run server` | Runs the shop server. Without Stripe keys, checkout says "Payments are not set up yet." |
+| `npm run server:fake` | The same server with a **pretend Stripe**, to try the whole purchase without keys. Only with a local database |
 | `npm run dev` | Runs the React site on my computer |
-| `npm test` | Resets the data, then runs the API tests |
+| `npm run db:setup` | Local only: tables, products and demo accounts. Never deletes anything |
+| `npm run db:migrate` | Only the tables. This is the one for Neon |
+| `npm run db:seed` | Adds the products if there are none |
+| `npm run db:admin -- someone@example.com` | Makes an account an admin |
+| `npm test` | Runs the server tests in a throwaway local database |
+| `npm run test:browser` | Builds the site and tries it in Google Chrome, with a pretend Stripe |
 | `npm run lint` | Checks the code with oxlint |
 | `npm run build` | Makes the final site in `dist` |
-| `npm run deploy` | Publishes the site to GitHub Pages |
-
-The site calls `http://localhost:3001` by default. To use a server somewhere else, set `VITE_API_URL` before building.
 
 ---
 
 ## <mark>6. Demo Accounts</mark>
-These are in the `users` table. Passwords are saved as bcrypt hashes. The sign-in page has buttons that fill these in.
+These are only added to a database on your own computer, never to Neon. In `npm run dev` the sign-in page has buttons that fill them in. The built site does not have the buttons.
 
 | Role | Email | Password |
 |---|---|---|
-| Customer | abdo@example.com | shop123 |
-| Admin | admin@rerests.com | admin123 |
+| Customer | customer@example.com | shop12345 |
+| Admin | admin@example.com | admin12345 |
 
 ---
 
 ## <mark>7. Pages and Routes</mark>
-I use `HashRouter`, so links look like `/#/shop`. This way GitHub Pages can open any page.
+The site lives under `/shop`, so the bag is at `/shop/bag`. Old links with `#` still work.
 
 | Route | Page |
 |---|---|
 | `/` | Shop home |
-| `/shop` | The collection (search, filter, sort) |
+| `/products` | The collection (search, filter, sort) |
 | `/product/:id` | Product page |
 | `/bag` | Your bag and checkout |
 | `/signin` | Sign in and sign up |
-| `/confirmation` | Order confirmation |
+| `/order-done/:id` | Stripe sends the customer here after paying. It waits until the server says "paid" |
+| `/checkout-canceled/:id` | Stripe sends the customer here after canceling |
 | `/orders`, `/orders/:id` | My orders and order details |
 | `/admin/products` | Admin product list |
 | `/admin/products/new`, `/admin/products/:id/edit` | Add or edit a product |
-| `/admin/orders`, `/admin/orders/:id` | Admin orders and one order |
+| `/about`, `/contact`, `/faq`, `/shipping`, `/returns`, `/terms`, `/privacy` | Info pages |
+| `/admin/orders`, `/admin/orders/:id` | Admin orders with sales totals, and one order |
+| `/admin/discounts` | Admin discount codes |
 
 | Folder | What is inside |
 |---|---|
+| `src/theme.css` | Every color and font |
 | `src/App.jsx` | The routes, the bag, the signed-in user and the product list |
 | `src/api.js` | Small `fetch` helpers for every API route |
-| `src/components` | Header, Footer, ProductCard, Modal and other small parts |
-| `src/pages`, `src/pages/admin` | One file for each screen |
-| `server/app.js` | The Express app: routes and error messages |
-| `server/index.js` | Starts the server |
-| `server/routes` | Products, orders and auth routes |
-| `server/sql` | `schema.sql`, `seed.sql` and `setup.js` |
-| `server/tests` | The API tests |
+| `src/components`, `src/pages`, `src/utils` | The parts, the screens and small helpers |
+| `shared` | Rules used by React and the server: prices, shipping, tax, input checks |
+| `server/app.js`, `server/index.js` | The Express app, and the file that starts it |
+| `server/auth` | Sign-in: `local.js` now, `rerest.js` for summer |
+| `server/payments` | Stripe, holding the stock, and Stripe's messages |
+| `server/discounts.js` | The rules of a discount code |
+| `server/photos` | Checks and saves product photos |
+| `server/emails` | The two order emails |
+| `server/site.js` | Sends the built site to the browser |
+| `server/routes` | One file for each group of API routes |
+| `server/sql` | Numbered migrations and the product seed |
+| `server/fake-stripe` | The pretend Stripe for tests and for trying the shop |
+| `server/tests`, `browser-tests` | The tests |
+| `.github/workflows` | GitHub runs lint, build and all tests for every pull request |
 
 ---
 
 ## <mark>8. API Documentation</mark>
-All routes send and get JSON. The base URL is `http://localhost:3001`. Errors come back as `{ "message": "..." }` with status 400 (bad input), 404 (not found) or 500 (server error). Error responses never include a stack trace.
+All routes start with `/shop/api` and send and get JSON. Money is in whole cents (`1800` is $18.00). Errors come back as `{ "message": "..." }` and never show details of the server.
 
-| Method | Path | Purpose | Example request | Example response |
-|---|---|---|---|---|
-| GET | `/api/products` | All products | – | `200` `[{ "id": 1, "name": "Traveler’s Essential", "price": 18, "stock": 24, ... }]` |
-| GET | `/api/products/:id` | One product | `/api/products/4` | `200` `{ "id": 4, "name": "Travel Pouch", "category": "Travel bags", "price": 8, "stock": 30, "includes": [] }` |
-| POST | `/api/products` | Admin adds a product | `{ "name": "Mini Kit", "category": "Hygiene kits", "price": 12, "stock": 10, "image": "", "includes": ["1 pouch"] }` | `201` the new product with its `id` |
-| PUT | `/api/products/:id` | Admin edits a product | `/api/products/1` with the same body as POST | `200` the updated product |
-| DELETE | `/api/products/:id` | Admin deletes a product | `/api/products/8` | `200` `{ "message": "Product deleted." }` |
-| POST | `/api/auth/signup` | Make a customer account (password is hashed) | `{ "name": "Sam Lee", "email": "sam@example.com", "password": "travel123" }` | `201` `{ "id": 3, "name": "Sam Lee", "email": "sam@example.com", "role": "customer" }` |
-| POST | `/api/auth/login` | Sign in | `{ "email": "abdo@example.com", "password": "shop123" }` | `200` `{ "id": 1, "name": "Abdo Ey", "email": "abdo@example.com", "role": "customer" }` |
-| GET | `/api/orders` | All orders (admin), or one customer with `?email=` | `/api/orders?email=abdo@example.com` | `200` a list of orders (same shape as below) |
-| GET | `/api/orders/:id` | One order with its items | `/api/orders/1031` | `200` `{ "id": 1031, "number": "RR-1031", "status": "shipped", "shipping": 4, "tax": 0.56, "address": { "city": "Evansville", "state": "IN", ... }, "items": [{ "productId": 4, "name": "Travel Pouch", "price": 8, "quantity": 1 }] }` |
-| POST | `/api/orders` | Place an order: saves the order and items and lowers the stock in one transaction | `{ "userId": 1, "items": [{ "productId": 4, "quantity": 2 }], "address": { "name": "Abdo Ey", "street": "1800 Lincoln Ave", "apt": "", "city": "Evansville", "state": "IN", "zip": "47722", "country": "United States" } }` | `201` the new order, status `paid` |
-| PATCH | `/api/orders/:id` | Change the status | `{ "status": "shipped" }` | `200` the updated order |
+| Who | Method | Path | Purpose |
+|---|---|---|---|
+| Everyone | GET | `/products`, `/products/:id` | All products, or one |
+| Everyone | GET | `/auth/me` | `{ "user": ... }`, or `null` for a guest |
+| Everyone | POST | `/auth/signup`, `/auth/login`, `/auth/logout` | Accounts. Signing in sets a cookie that JavaScript cannot read |
+| Everyone | GET | `/checkout` | `{ "payments": "off" }`, `"test"` or `"live"` |
+| Signed in | POST | `/checkout` | Saves a pending order, holds the stock, answers `{ "orderId": 1043, "url": "https://..." }` |
+| Signed in | POST | `/checkout/discount` | Checks a discount code for this bag |
+| Signed in | POST | `/checkout/:id/cancel` | Cancels an unpaid order and gives the stock back |
+| Signed in | GET | `/orders`, `/orders/:id` | Only my own orders |
+| Admin | GET, POST | `/admin/products` | All products, also hidden ones. Add one |
+| Admin | GET, PUT, PATCH | `/admin/products/:id` | One product, edit it, hide or show it |
+| Admin | POST, PUT, DELETE | `/admin/products/:id/photos` | Upload, reorder, remove photos |
+| Admin | GET, PATCH | `/admin/orders`, `/admin/orders/:id` | All orders, one order, its status and tracking number |
+| Admin | GET | `/admin/sales` | Sales totals, without refunds |
+| Admin | GET, POST, PATCH | `/admin/discounts`, `/admin/discounts/:id` | Discount codes: list, add, turn on or off |
+| Stripe | POST | `/stripe/webhook` | Stripe's signed messages. The only way an order becomes paid |
 
-**Example errors**
-
-| Request | Response |
+| Status | Meaning |
 |---|---|
-| `GET /api/products/99999` | `404` `{ "message": "Product not found." }` |
-| `POST /api/products` with `"price": -5` | `400` `{ "message": "Price must be more than $0 and at most $1000, with up to 2 decimals." }` |
-| `POST /api/auth/login` with a wrong password | `400` `{ "message": "Email or password is not correct." }` |
+| 400 | The input is not valid |
+| 401, 403 | Not signed in, or not allowed (also for requests from other websites) |
+| 404 | Not found. Someone else's order gives the same answer |
+| 409 | Not possible right now, like "Only 2 left" |
+| 429 | Too many tries |
+| 503 | Payments or sign-in are not available |
+
+**How a payment works**
+
+1. The customer clicks Pay. The server reads prices and stock from the database, checks the discount code again, saves a `pending` order and takes the items out of stock.
+2. The customer pays on Stripe's page.
+3. Stripe sends a signed message to the server, and only that changes the order to `paid`.
+4. If the customer cancels, or does not pay in about 30 minutes, the order is `canceled`, the items go back in stock, and the discount code is free again.
 
 ---
 
 ## <mark>9. Input Checks</mark>
-Every form is checked twice: in React before anything is sent, and again in Express. React shows the message above the submit button (checkout shows each message under its own box) and does not send the request. Express sends back status 400 with `{ "message": "..." }`. Spaces at the start and end are trimmed before checking (passwords are not trimmed).
-
-The rules are in `src/utils/validate.js` (React) and `server/validate.js` (Express). Both files have the same rules. The list of states is in `src/data/states.js`, with a copy for the server in `server/states.js`.
+Every form is checked twice with the same rules from `shared/validate.js`: in React before anything is sent, and again in Express. Checkout shows each message under its own box. Spaces at the start and end are trimmed before checking (passwords are not trimmed).
 
 | Form | Rules |
 |---|---|
-| Sign up | Name 2 to 50 letters and spaces, a valid email, password at least 8 characters with at least one letter and one number |
+| Sign up | Name 2 to 50 characters (accents, `'` and `-` are fine), a valid email, password at least 8 characters with at least one letter and one number |
 | Sign in | A valid email, password not empty |
-| Checkout address | Full name has 2+ letters, street starts with a house number and has a street name (`1800 Lincoln Ave`), Apt/Suite is optional (at most 20 characters), city has 2+ letters, state is a real US state or DC typed as the code or the full name in any case (`in`, `Indiana`) and is saved as the 2 letter code (`IN`), ZIP is exactly 5 digits, country is United States |
-| Admin product | Name 2 to 80 characters, price more than $0 and at most $1000 with up to 2 decimals, stock a whole number from 0 to 10000, category from the list, image empty or a link starting with `http` or a local `images/` path |
-
-The demo passwords are older than the sign up rule, but they still work because sign in only checks that the password is not empty.
+| Checkout address | Full name, a street that starts with a house number, Apt/Suite is optional, city, a US state or DC as the code or the full name (saved as `IN`), a 5 digit ZIP, country is United States |
+| Admin product | Name 2 to 80 characters, price more than $0 and at most $1000, stock a whole number from 0 to 10000, category from the list |
+| Product photo | JPG, PNG or WebP, at most 10 MB. The server looks at the file itself, not only at its name |
+| Discount code | 3 to 20 letters or numbers, 1 to 100 percent or up to $1000, the end date after the start date |
 
 ---
 
 ## <mark>10. Database Overview</mark>
-The tables are in `server/sql/schema.sql` and the starting data is in `server/sql/seed.sql` (8 products, 3 orders, 2 users).
+The tables are made by the numbered files in `server/sql/migrations`. Each file runs once, and none of them deletes data. The 8 products are in `server/sql/seed-products.sql`.
 
-PK = primary key, FK = foreign key. Each arrow points from a foreign key to the id it uses.
+| Table | What it keeps |
+|---|---|
+| `users` | Name, email, password hash, role (`customer` or `admin`), and the ReRest id in summer |
+| `sessions` | Who is signed in. Only a hash of the cookie is saved |
+| `products` | Name, category, `price_cents`, stock, texts, the items inside, and if it is hidden |
+| `product_photos` | The photos of each product, in order |
+| `discount_codes` | The code, its rules, and if it is on. Uses are counted from the orders |
+| `orders` | The buyer, status, shipping, tax and total in cents, the address, the discount, the tracking number, and the Stripe numbers |
+| `order_items` | The name and price at the time of purchase, so old orders never change |
+| `stripe_events` | Stripe messages we already handled, so the same one never counts twice |
+| `migrations` | Which numbered files already ran |
 
-```
-+----------------+      +------------------------+      +-------------------+
-| users          |      | orders                 |      | order_items       |
-+----------------+      +------------------------+      +-------------------+
-| id (PK)        |<--+  | id (PK)                |<--+  | id (PK)           |
-| name           |   +--| user_id (FK)           |   +--| order_id (FK)     |
-| email (unique) |      | created_at             |      | product_id (FK)   |---+
-| password_hash  |      | status                 |      | name              |   |
-| role           |      | shipping, tax          |      | quantity          |   |
-+----------------+      | ship_name, ship_street |      | price_at_purchase |   |
-                        | ship_apt, ship_city    |      +-------------------+   |
-                        | ship_state, ship_zip   |                              |
-                        | ship_country           |      +-------------------+   |
-                        +------------------------+      | products          |   |
-                                                        +-------------------+   |
-                                                        | id (PK)           |<--+
-                                                        | name, category    |
-                                                        | price, stock      |
-                                                        | image, summary    |
-                                                        | description       |
-                                                        | includes (text[]) |
-                                                        +-------------------+
-```
-
-- One user has many orders. One order has many order items. One product can be in many order items.
-- Deleting an order deletes its items (`ON DELETE CASCADE`). Deleting a product sets `product_id` to NULL in old order items (`ON DELETE SET NULL`).
-- `order_items` saves the name and price at the time of purchase, so old orders do not change when a product is edited or deleted.
-- CHECK rules: `role` is customer or admin, `price > 0`, `stock >= 0`, `status` is pending, paid or shipped, `quantity > 0`, `ship_state` is 2 capital letters and `ship_zip` is 5 digits.
-- The `ship_` columns are empty (NULL) for pending orders. The API sends the address as `{ name, street, apt, city, state, zip, country }`.
+- One user has many orders. One order has many order items. Products are hidden and never deleted.
+- Order status: `pending`, `paid`, `packed`, `shipped`, `delivered`, `refunded`, `canceled`.
+- CHECK rules stop impossible values, like a price of 0 or stock below 0.
 
 ---
 
 ## <mark>11. Testing</mark>
-**Automated tests.** The API tests are in `server/tests/api.test.js`. They use `node:test` and `supertest`, which sends requests straight to the Express app in `server/app.js`, so the server does not need to be running. PostgreSQL does need to be running with `server/.env` set up.
-
 ```
 npm test
+npm run test:browser
 ```
 
-`npm test` runs `npm run db:setup` first, so every run starts from the seed data. **This resets the database**, so any orders or products you added by hand are removed.
+PostgreSQL must be running, and the browser tests need Google Chrome. Every test file makes its own new database, and deletes it at the end. The shop's own data is never touched, and the tests refuse to run on Neon. They need no keys and no internet.
 
-| Test | Expected |
+| File | What it tests |
 |---|---|
-| GET `/api/products` | 200 and a list of products |
-| GET `/api/products/99999` | 404 |
-| POST `/api/products` with price -5 | 400, and the product is not saved |
-| POST `/api/auth/signup` with a bad email | 400 |
-| POST `/api/auth/login` with the demo customer | 200, and no `password_hash` in the response |
-| PUT a new price on product 1, then GET it | The GET shows the new price |
-
-**Manual Test Plan.** Run `npm run db:setup`, `npm run server` and `npm run dev` first.
-
-| Workflow | Steps | Expected result | Pass |
-|---|---|---|---|
-| Browse products | Open the shop home, click "Explore the collection" | 8 products show, with search, category buttons and sort | |
-| Search and filter | On the collection, type "wipes", then click "Hygiene kits" | The list changes each time. "No products found" and "Clear filters" show when nothing matches | |
-| Product page | Click a product | Photo, price, stock and (for kits) the items inside show. Hand Sanitizer shows "Out of stock" | |
-| Add to bag | Pick a quantity, click "Add to bag", then "View bag" | The bag shows the item, the count in the header goes up, the subtotal is right | |
-| Guest checkout | Signed out, click "Sign in to check out" | Goes to sign in with "Sign in to check out. Your bag is saved." After signing in it goes back to the bag | |
-| Sign up checks | On Sign Up, type a bad email or a 5 character password | A message shows and nothing is sent | |
-| Sign in | Click the Customer demo button, then "Sign In" | The avatar shows in the header | |
-| Checkout address checks | Open checkout, leave the street empty and type ZIP "abc" | Each wrong box shows its own message and the order is not placed | |
-| Place an order | Fill in a real address and click "Pay" | The confirmation page shows the order number and address. The stock goes down | |
-| My orders | Open My orders, then "View order" | The new order is listed and its details match | |
-| Admin access | Signed in as the customer, open `/#/admin/products` | "Admin access required" shows | |
-| Add product | Sign in as admin, Admin panel, "Add product", fill in the form, save | "Product saved." shows and the product is in the list and the shop | |
-| Product checks | In the product form, type price -5 | A price message shows and nothing is saved | |
-| Edit product | Click Edit, change the price, save | The new price shows in the admin list and on the product page | |
-| Delete product | Click Delete, then "Delete product" | The product is gone. Old orders still show its name and price | |
-| Ship an order | Admin, Orders, open a paid order, pick "Shipped", click "Update status" | "Status updated." shows and the customer sees "Shipped" in My orders | |
-| Keyboard | Press Tab through the header, a product page and the checkout form | Every button, link and box shows a clear outline when it has focus | |
+| `local-only.test.js` | Tests and `db:setup` refuse every database that is not on this computer |
+| `database.test.js` | The migrations, also with the data of the class version |
+| `api.test.js` | Products, input checks, strange requests |
+| `accounts.test.js` | Sign-in, who may see what, limits, requests from other websites |
+| `rerest-sign-in.test.js` | The summer sign-in with a fake ReRest |
+| `payments.test.js` | Paid, canceled, expired, failed, refunded, the same message twice, double click, two people and the last item, no keys, live keys |
+| `discounts.test.js` | Every rule of a code, the same total everywhere, buyers at the same moment, canceled orders, guessing |
+| `photos.test.js` | Uploads, wrong files, order, with and without Cloudinary |
+| `shipping.test.js` | Statuses, tracking numbers, both emails, sales totals |
+| `browser-tests` | Add to bag, one or two photos, a whole purchase with a code, the admin, and every page at three sizes |
 
 ---
 
 ## <mark>12. Known Issues and Future Improvements</mark>
-- **No login tokens (JWT).** The server does not know who is signed in, so the admin check only happens in React. Someone who calls the API directly (for example with curl) could change products or see all orders. Next step: send a JWT after sign in and check it on the admin and order routes.
-- **The API runs locally.** The live site on GitHub Pages only works when the Express server and PostgreSQL are running on the same computer. Next step: host the API and the database online and set `VITE_API_URL`.
-- **Stripe is not added.** Checkout is a demo payment and no card is charged. Next step: Stripe Checkout in test mode.
-- The bag and the signed-in user are kept in React state, so a page refresh empties the bag and signs you out.
-- `npm test` uses the same database as the app and resets it each time.
+- Stripe is only tested with a pretend Stripe so far. Next step: my own Stripe test keys. The same goes for Resend and Cloudinary.
+- Sales tax is not decided, so it is $0. The server refuses live payments until then (`shared/shop-config.js`).
+- The product photos are AI pictures and will be replaced with real ones.
+- The info pages are drafts. What is still open is in [`docs/OWNER-TODO.md`](./docs/OWNER-TODO.md).
+- A refund does not put the items back in stock by itself.
+- Sign-in with ReRest is ready but not connected. See [`docs/CONNECT-TO-REREST.md`](./docs/CONNECT-TO-REREST.md).
 
 ---
 

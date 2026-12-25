@@ -1,47 +1,30 @@
-// One product in a grid. Clicking the photo or the name opens the product page.
-import { formatPrice } from '../utils/price';
-import { imageUrl } from '../utils/imageUrl';
+// One product in a grid. The photo and the name are links to the product page.
+import { Link } from 'react-router-dom';
+import AddToBagButton from './AddToBagButton';
+import CardPhoto from './CardPhoto';
+import { formatPrice } from '../../shared/money';
 
-export default function ProductCard({ product, onOpen, onAddToBag }) {
-  // true if we still have this product
-  const inStock = product.stock > 0;
-
+export default function ProductCard({ product, onAddToBag }) {
+  const path = '/product/' + product.id;
   return (
     <article className="product-card">
-      <button
-        className="product-card-photo"
-        onClick={() => onOpen(product.id)}
-        aria-label={'View ' + product.name}
-      >
-        {/* Placeholder if the product has no photo */}
-        {product.image ? (
-          <img src={imageUrl(product.image)} alt={product.name} />
-        ) : (
-          <span className="no-photo">No photo yet</span>
-        )}
-      </button>
+      {/* The keyboard and screen readers use the name below, so they do not get the same link twice */}
+      <Link className="product-card-photo" to={path} tabIndex={-1} aria-hidden="true">
+        <CardPhoto product={product} />
+      </Link>
 
       <div className="product-card-top">
         <h3>
-          <button className="text-button" onClick={() => onOpen(product.id)}>
+          <Link className="text-button" to={path}>
             {product.name}
-          </button>
+          </Link>
         </h3>
-        <span>{formatPrice(product.price)}</span>
+        <span>{formatPrice(product.priceCents)}</span>
       </div>
 
       <p className="product-card-summary">{product.summary}</p>
 
-      {/* Out of stock products get a disabled button */}
-      {inStock ? (
-        <button className="btn btn-secondary btn-full" onClick={() => onAddToBag(product.id, 1)}>
-          Add to bag
-        </button>
-      ) : (
-        <button className="btn btn-full" disabled>
-          Out of stock
-        </button>
-      )}
+      <AddToBagButton product={product} quantity={1} look="btn-secondary" onAddToBag={onAddToBag} />
     </article>
   );
 }

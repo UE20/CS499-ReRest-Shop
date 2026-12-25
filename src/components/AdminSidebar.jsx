@@ -1,39 +1,39 @@
 // Left menu on the admin pages. Same look as the ReRest admin panel.
-// For this class only the shop parts (Products and Orders) are built.
+import { Link, NavLink } from 'react-router-dom';
 import Icon from './Icon';
 import { imageUrl } from '../utils/imageUrl';
 
-export default function AdminSidebar({ activeSection, onNavigate }) {
+// NavLink knows if its page is open. The open section looks selected.
+const linkClass = ({ isActive }) => (isActive ? 'admin-link admin-link-active' : 'admin-link');
+
+export default function AdminSidebar() {
   return (
     <aside className="admin-sidebar">
-      <button className="admin-logo" onClick={() => onNavigate('/')} aria-label="ReRest Shop home">
+      <Link className="admin-logo" to="/" aria-label="ReRest Shop home">
         <img src={imageUrl('images/logo-navy.svg')} alt="ReRest" />
-      </button>
+      </Link>
 
       <p className="admin-label">ADMIN PANEL</p>
 
-      {/* The open section gets admin-link-active so it looks selected */}
       <nav className="admin-nav" aria-label="Admin">
-        <button
-          className={activeSection === 'products' ? 'admin-link admin-link-active' : 'admin-link'}
-          onClick={() => onNavigate('/admin/products')}
-        >
+        <NavLink className={linkClass} to="/admin/products">
           <Icon name="store" size={20} />
           Products
-        </button>
-        <button
-          className={activeSection === 'orders' ? 'admin-link admin-link-active' : 'admin-link'}
-          onClick={() => onNavigate('/admin/orders')}
-        >
+        </NavLink>
+        <NavLink className={linkClass} to="/admin/orders">
           <Icon name="receipt" size={20} />
           Orders
-        </button>
+        </NavLink>
+        <NavLink className={linkClass} to="/admin/discounts">
+          <Icon name="tag" size={20} />
+          Discount codes
+        </NavLink>
       </nav>
 
       {/* Leave the admin panel */}
-      <button className="admin-back" onClick={() => onNavigate('/')}>
+      <Link className="admin-back" to="/">
         Back to shop ›
-      </button>
+      </Link>
     </aside>
   );
 }

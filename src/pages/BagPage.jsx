@@ -1,26 +1,52 @@
 // "Your bag": the items in the bag and the order summary.
-import QuantityStepper from '../components/QuantityStepper';
+import { Link } from 'react-router-dom';
+import BagLine from '../components/BagLine';
+import LoadError from '../components/LoadError';
 import SummaryRow from '../components/SummaryRow';
-import { formatPrice, calculateSubtotal, amountLeftForFreeShipping } from '../utils/price';
-import { imageUrl } from '../utils/imageUrl';
+import { formatPrice, calculateSubtotal, amountLeftForFreeShipping } from '../../shared/money';
+import { usePageInfo } from '../utils/usePageInfo';
 
+// loading and error are about the products. removedCount: how many bag items are not in the shop any more.
 export default function BagPage({
   lines,
+  removedCount,
+  loading,
+  error,
+  onRetry,
   user,
   onChangeQuantity,
   onRemove,
   onCheckout,
-  onNavigate,
 }) {
+  usePageInfo('Your bag', { isPrivate: true });
+
+  // Without the products we cannot say what is in the bag, so do not call it empty.
+  if (loading || error) {
+    return (
+      <section className="container section">
+        <h1 className="page-title">Your bag</h1>
+        {loading && <p className="muted">Loading...</p>}
+        {error && <LoadError message={error} onRetry={onRetry} />}
+      </section>
+    );
+  }
+
+  const removedNote = removedCount > 0 && (
+    <p className="bag-line-note" role="status">
+      {removedCount === 1 ? 'One item in your bag is' : removedCount + ' items in your bag are'} not sold any more, so we left {removedCount === 1 ? 'it' : 'them'} out.
+    </p>
+  );
+
   // Empty bag: show a message and a button to the products.
   if (lines.length === 0) {
     return (
       <section className="container section">
         <h1 className="page-title">Your bag</h1>
         <p className="page-subtitle">Your bag is empty. Explore the collection to find your essentials.</p>
-        <button className="btn btn-primary" onClick={() => onNavigate('/shop')}>
+        {removedNote}
+        <Link className="btn btn-primary" to="/products">
           Browse products
-        </button>
+        </Link>
       </section>
     );
   }
@@ -32,6 +58,9 @@ export default function BagPage({
   });
   const itemText = itemCount === 1 ? '1 item' : itemCount + ' items';
 
+  // Something is sold out, or there is less than the customer wants.
+  const hasStockProblem = lines.some((line) => line.quantity > line.stock);
+
   // Money for the summary box.
   const subtotal = calculateSubtotal(lines);
   const leftForFreeShipping = amountLeftForFreeShipping(subtotal);
@@ -40,44 +69,23 @@ export default function BagPage({
     <section className="container section">
       <h1 className="page-title">Your bag</h1>
       <p className="page-subtitle">{itemText}, ready for your next trip.</p>
+      {removedNote}
 
       <div className="two-columns">
         <div>
           {/* One row for each product in the bag */}
           {lines.map((line) => (
-            <div className="bag-line" key={line.productId}>
-              <button
-                className="bag-line-photo"
-                onClick={() => onNavigate('/product/' + line.productId)}
-                aria-label={'View ' + line.name}
-              >
-                {line.image ? <img src={imageUrl(line.image)} alt={line.name} /> : <span className="no-photo">No photo</span>}
-              </button>
-
-              <div className="bag-line-info">
-                <button className="text-button bag-line-name" onClick={() => onNavigate('/product/' + line.productId)}>
-                  {line.name}
-                </button>
-                <p className="small muted">{formatPrice(line.price)} each</p>
-                <QuantityStepper
-                  value={line.quantity}
-                  max={line.stock}
-                  onChange={(newQuantity) => onChangeQuantity(line.productId, newQuantity)}
-                />
-              </div>
-
-              <div className="bag-line-end">
-                <p className="bag-line-total">{formatPrice(line.price * line.quantity)}</p>
-                <button className="link-button" onClick={() => onRemove(line.productId)}>
-                  Remove
-                </button>
-              </div>
-            </div>
+            <BagLine
+              key={line.productId}
+              line={line}
+              onChangeQuantity={onChangeQuantity}
+              onRemove={onRemove}
+            />
           ))}
 
-          <button className="link-button" onClick={() => onNavigate('/shop')}>
+          <Link className="link-button" to="/products">
             ← Continue shopping
-          </button>
+          </Link>
         </div>
 
         <aside className="summary-box">
@@ -96,10 +104,12 @@ export default function BagPage({
           {/* Guests sign in first. Signed-in users go to payment. */}
           {user ? (
             <>
-              <button className="btn btn-primary btn-full" onClick={onCheckout}>
+              <button className="btn btn-primary btn-full" onClick={onCheckout} disabled={hasStockProblem}>
                 Continue to secure payment
               </button>
-              <p className="small muted">Shipping and tax are added at checkout.</p>
+              <p className="small muted">
+                {hasStockProblem ? 'Please fix the items marked in red first.' : 'Shipping and tax are added at checkout.'}
+              </p>
             </>
           ) : (
             <>

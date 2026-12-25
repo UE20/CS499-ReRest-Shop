@@ -1,13 +1,16 @@
 // Product details: photo, price, stock, quantity and "Add to bag".
-// The product id comes from the link (/product/3) and the product from GET /api/products/3.
+// The product id comes from the link (/product/3).
 import { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
+import AddToBagButton from '../components/AddToBagButton';
+import PhotoGallery from '../components/PhotoGallery';
+import ProductData from '../components/ProductData';
 import QuantityStepper from '../components/QuantityStepper';
-import { formatPrice } from '../utils/price';
+import { formatPrice } from '../../shared/money';
 import { getProduct } from '../api';
-import { imageUrl } from '../utils/imageUrl';
+import { usePageInfo } from '../utils/usePageInfo';
 
-export default function ProductPage({ onNavigate, onAddToBag }) {
+export default function ProductPage({ onAddToBag }) {
   const { id } = useParams();
 
   const [product, setProduct] = useState(null);
@@ -16,6 +19,11 @@ export default function ProductPage({ onNavigate, onAddToBag }) {
 
   // How many the customer wants. Starts at 1.
   const [quantity, setQuantity] = useState(1);
+
+  usePageInfo(product && !error ? product.name : 'Product', {
+    description: product ? product.description || product.summary : undefined,
+    isPrivate: error !== '', // a product that is gone should leave Google too
+  });
 
   // Load the product each time the id in the link changes.
   useEffect(() => {
@@ -27,10 +35,6 @@ export default function ProductPage({ onNavigate, onAddToBag }) {
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, [id]);
-
-  function goBack() {
-    onNavigate('/shop');
-  }
 
   if (loading) {
     return (
@@ -48,9 +52,9 @@ export default function ProductPage({ onNavigate, onAddToBag }) {
         <p className="form-error" role="alert">
           {error}
         </p>
-        <button className="btn btn-primary" onClick={goBack}>
+        <Link className="btn btn-primary" to="/products">
           Browse products
-        </button>
+        </Link>
       </section>
     );
   }
@@ -60,23 +64,18 @@ export default function ProductPage({ onNavigate, onAddToBag }) {
 
   return (
     <section className="container section">
-      <button className="link-button back-link" onClick={goBack}>
+      <ProductData product={product} />
+      <Link className="link-button back-link" to="/products">
         ← All products
-      </button>
+      </Link>
 
       <div className="product-detail">
-        <div className="product-detail-photo">
-          {product.image ? (
-            <img src={imageUrl(product.image)} alt={product.name} />
-          ) : (
-            <span className="no-photo">No photo yet</span>
-          )}
-        </div>
+        <PhotoGallery key={product.id} product={product} />
 
         <div className="product-detail-info">
           <p className="eyebrow">{product.category}</p>
           <h1 className="product-title">{product.name}</h1>
-          <p className="product-price">{formatPrice(product.price)}</p>
+          <p className="product-price">{formatPrice(product.priceCents)}</p>
           <p className="muted">{product.description}</p>
 
           {/* In stock: quantity and Add to bag. Out of stock: disabled button */}
@@ -85,24 +84,16 @@ export default function ProductPage({ onNavigate, onAddToBag }) {
               <p className="stock in-stock">In stock · {product.stock} available</p>
               <p className="field-label">Quantity</p>
               <QuantityStepper value={quantity} max={product.stock} onChange={setQuantity} />
-              <button
-                className="btn btn-primary btn-full"
-                onClick={() => onAddToBag(product.id, quantity)}
-              >
-                Add to bag
-              </button>
+              <AddToBagButton product={product} quantity={quantity} look="btn-primary" onAddToBag={onAddToBag} />
               <p className="small muted">Shipping and any tax are shown before payment.</p>
             </>
           ) : (
             <>
               <p className="stock out-of-stock">Out of stock</p>
-              <button className="btn btn-full" disabled>
-                Out of stock
-              </button>
-              <button className="btn btn-secondary btn-full" onClick={goBack}>
+              <AddToBagButton product={product} />
+              <Link className="btn btn-secondary btn-full" to="/products">
                 Browse other products
-              </button>
-              <p className="small muted">Back in stock soon.</p>
+              </Link>
             </>
           )}
 

@@ -1,6 +1,17 @@
 // Shown if someone who is not an admin tries to open an admin page.
 // Guests get a Sign in button, because the admin may just need to sign in first.
-export default function AccessDeniedPage({ user, onNavigate, onLoginClick }) {
+import { Link } from 'react-router-dom';
+import SignInLink from '../components/SignInLink';
+import { usePageInfo } from '../utils/usePageInfo';
+
+export default function AccessDeniedPage({ user, userLoading }) {
+  usePageInfo('Admin', { isPrivate: true });
+
+  // Right after a refresh we do not know yet who is signed in.
+  if (userLoading) {
+    return <p className="container section muted">Loading...</p>;
+  }
+
   return (
     <section className="container section">
       <div className="empty-state">
@@ -11,13 +22,11 @@ export default function AccessDeniedPage({ user, onNavigate, onLoginClick }) {
           <p className="muted">Please sign in with an admin account.</p>
         )}
         {user ? (
-          <button className="btn btn-primary" onClick={() => onNavigate('/')}>
+          <Link className="btn btn-primary" to="/">
             Back to shop
-          </button>
+          </Link>
         ) : (
-          <button className="btn btn-primary" onClick={onLoginClick}>
-            Sign in
-          </button>
+          <SignInLink />
         )}
       </div>
     </section>
