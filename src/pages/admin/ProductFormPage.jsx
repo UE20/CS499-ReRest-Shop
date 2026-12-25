@@ -1,5 +1,4 @@
 // Admin: one form for both "Add product" and "Edit product".
-// Add sends POST /api/products and Edit sends PUT /api/products/:id.
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { categories } from '../../../shared/categories';

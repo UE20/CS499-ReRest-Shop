@@ -20,7 +20,7 @@ export default function ConfirmationPage({ order, onNavigate }) {
         <div className="stack">
           {/* What was bought */}
           {order.items.map((item) => (
-            <p className="item-name" key={item.name}>
+            <p className="item-name" key={item.id}>
               {item.name} × {item.quantity}
             </p>
           ))}

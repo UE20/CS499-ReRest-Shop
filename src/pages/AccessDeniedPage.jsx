@@ -1,6 +1,11 @@
 // Shown if someone who is not an admin tries to open an admin page.
 // Guests get a Sign in button, because the admin may just need to sign in first.
-export default function AccessDeniedPage({ user, onNavigate, onLoginClick }) {
+export default function AccessDeniedPage({ user, userLoading, onNavigate, onLoginClick }) {
+  // Right after a refresh we do not know yet who is signed in.
+  if (userLoading) {
+    return <p className="container section muted">Loading...</p>;
+  }
+
   return (
     <section className="container section">
       <div className="empty-state">

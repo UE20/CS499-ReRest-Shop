@@ -1,5 +1,4 @@
 // Admin: every customer order, with a search box.
-// The orders come from GET /api/orders.
 import { useState, useEffect } from 'react';
 import { formatPrice } from '../../../shared/money';
 import { statusLabels, getOrderTotal } from '../../utils/orderHelpers';

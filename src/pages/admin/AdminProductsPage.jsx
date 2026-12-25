@@ -1,5 +1,5 @@
 // Admin: the list of products with Add, Edit and Delete.
-// Delete calls DELETE /api/products/:id. The list itself is loaded by App.
+// The list itself is loaded by App.
 import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import Modal from '../../components/Modal';

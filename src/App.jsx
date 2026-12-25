@@ -27,7 +27,7 @@ import ProductFormPage from './pages/admin/ProductFormPage';
 import AdminOrdersPage from './pages/admin/AdminOrdersPage';
 import AdminOrderPage from './pages/admin/AdminOrderPage';
 
-import { getProducts, placeOrder } from './api';
+import { getProducts, placeOrder, getMe, logOut } from './api';
 
 export default function App() {
   const navigate = useNavigate();
@@ -44,10 +44,14 @@ export default function App() {
   const [bag, setBag] = useState([]);
 
   // The signed-in account, or null when nobody is signed in.
+  // userLoading is true until the server has told us who it is.
   const [user, setUser] = useState(null);
+  const [userLoading, setUserLoading] = useState(true);
 
   // Where to go after signing in, for example back to the bag.
   const [pathAfterSignIn, setPathAfterSignIn] = useState('/');
+
+  const [signOutError, setSignOutError] = useState('');
 
   // The order that was just placed, for the confirmation page.
   const [lastOrder, setLastOrder] = useState(null);
@@ -58,7 +62,7 @@ export default function App() {
 
   // ---------- Loading the products ----------
 
-  // GET /api/products. We call it again after the products change.
+  // We call it again after the products change.
   function loadProducts() {
     getProducts()
       .then((data) => {
@@ -69,9 +73,13 @@ export default function App() {
       .finally(() => setProductsLoading(false));
   }
 
-  // Load the products once when the site opens.
+  // When the site opens: load the products and ask the server who is signed in.
   useEffect(() => {
     loadProducts();
+    getMe()
+      .then((data) => setUser(data.user))
+      .catch(() => {}) // the shop still works for guests
+      .finally(() => setUserLoading(false));
   }, []);
 
   // ---------- Values worked out from the state ----------
@@ -153,9 +161,14 @@ export default function App() {
     goTo(pathAfterSignIn);
   }
 
-  function signOut() {
-    setUser(null);
-    goTo('/');
+  async function signOut() {
+    try {
+      await logOut();
+      setUser(null);
+      goTo('/');
+    } catch (error) {
+      setSignOutError(error.message); // still signed in, so say it
+    }
   }
 
   // ---------- Checkout ----------
@@ -170,11 +183,10 @@ export default function App() {
     }
   }
 
-  // Runs when the demo payment is done. POST /api/orders saves the order.
+  // Runs when the demo payment is done and saves the order.
   // If it fails, the error goes back to the checkout pop-up to show.
   async function handlePlaceOrder(address) {
     const newOrder = await placeOrder({
-      userId: user.id,
       items: bagLines.map((line) => ({ productId: line.productId, quantity: line.quantity })),
       address: address,
     });
@@ -222,6 +234,11 @@ export default function App() {
           />
 
           <main>
+            {signOutError && (
+              <p className="form-error container" role="alert">
+                {signOutError}
+              </p>
+            )}
             <Routes>
               <Route
                 path="/"
@@ -274,13 +291,14 @@ export default function App() {
               />
               <Route
                 path="/orders"
-                element={<MyOrdersPage user={user} onNavigate={goTo} onLoginClick={openSignIn} />}
+                element={<MyOrdersPage user={user} userLoading={userLoading} onNavigate={goTo} onLoginClick={openSignIn} />}
               />
               <Route
                 path="/orders/:id"
                 element={
                   <OrderDetailsPage
                     user={user}
+                    userLoading={userLoading}
                     products={products}
                     onNavigate={goTo}
                     onLoginClick={openSignIn}
@@ -288,7 +306,7 @@ export default function App() {
                 }
               />
               {/* Someone who is not an admin tried to open an admin page */}
-              <Route path="/admin/*" element={<AccessDeniedPage user={user} onNavigate={goTo} onLoginClick={openSignIn} />} />
+              <Route path="/admin/*" element={<AccessDeniedPage user={user} userLoading={userLoading} onNavigate={goTo} onLoginClick={openSignIn} />} />
               <Route path="*" element={<NotFoundPage onNavigate={goTo} />} />
             </Routes>
           </main>

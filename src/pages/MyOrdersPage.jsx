@@ -1,27 +1,32 @@
 // "My orders": every order of the signed-in customer.
-// The orders come from GET /api/orders?email=...
+// The server knows who is signed in and only sends this person's orders.
 import { useState, useEffect } from 'react';
 import { formatPrice } from '../../shared/money';
 import { statusLabels, getOrderTotal } from '../utils/orderHelpers';
 import { getMyOrders } from '../api';
 
-export default function MyOrdersPage({ user, onNavigate, onLoginClick }) {
+export default function MyOrdersPage({ user, userLoading, onNavigate, onLoginClick }) {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const email = user ? user.email : null;
+  const userId = user ? user.id : null;
 
   // Load this customer's orders (only when someone is signed in).
   useEffect(() => {
-    if (email === null) {
+    if (userId === null) {
       return;
     }
-    getMyOrders(email)
+    getMyOrders()
       .then((data) => setOrders(data))
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
-  }, [email]);
+  }, [userId]);
+
+  // Right after a refresh we do not know yet who is signed in.
+  if (userLoading) {
+    return <p className="container section muted">Loading...</p>;
+  }
 
   // Guests have no orders to show.
   if (!user) {

@@ -1,6 +1,5 @@
 // Admin: one order. Paid orders can be marked as shipped.
 // Pending orders have no shipping controls until they are paid.
-// Loads with GET /api/orders/:id and saves the status with PATCH /api/orders/:id.
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import SummaryRow from '../../components/SummaryRow';
@@ -98,7 +97,7 @@ export default function AdminOrderPage({ onNavigate }) {
       <div className="admin-order-summary">
         {order.items.map((item) => (
           <SummaryRow
-            key={item.name}
+            key={item.id}
             label={item.name + ' × ' + item.quantity}
             value={formatPrice(item.priceCents * item.quantity)}
           />

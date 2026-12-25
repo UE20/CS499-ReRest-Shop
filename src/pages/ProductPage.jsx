@@ -1,5 +1,5 @@
 // Product details: photo, price, stock, quantity and "Add to bag".
-// The product id comes from the link (/product/3) and the product from GET /api/products/3.
+// The product id comes from the link (/product/3).
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import QuantityStepper from '../components/QuantityStepper';

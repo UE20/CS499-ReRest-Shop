@@ -1,32 +1,41 @@
 // One order for the customer: items, delivery address and payment summary.
-// The order id comes from the link (/orders/1042) and the order from GET /api/orders/1042.
+// The order id comes from the link (/orders/1042) and the server only sends it to the person who placed it.
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import SummaryRow from '../components/SummaryRow';
 import ShippingAddress from '../components/ShippingAddress';
 import { formatPrice } from '../../shared/money';
 import { statusLabels, getOrderSubtotal, getOrderTotal } from '../utils/orderHelpers';
-import { getOrder } from '../api';
+import { getMyOrder } from '../api';
 import { imageUrl } from '../utils/imageUrl';
 
-export default function OrderDetailsPage({ user, products, onNavigate, onLoginClick }) {
+export default function OrderDetailsPage({ user, userLoading, products, onNavigate, onLoginClick }) {
   const { id } = useParams();
 
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  const userId = user ? user.id : null;
+
+  // Load the order (only when someone is signed in).
   useEffect(() => {
-    getOrder(id)
+    if (userId === null) {
+      return;
+    }
+    setLoading(true);
+    setError('');
+    getMyOrder(id)
       .then((data) => setOrder(data))
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
-  }, [id]);
+  }, [id, userId]);
 
-  // Only the customer who placed the order (or an admin) can see it.
-  const canSee = user && order && (user.role === 'admin' || user.email === order.customerEmail);
+  if (userLoading) {
+    return <p className="container section muted">Loading...</p>;
+  }
 
-  if (!user || loading || error || !canSee) {
+  if (!user || loading || error) {
     return (
       <section className="container section">
         <button className="link-button back-link" onClick={() => onNavigate('/orders')}>
@@ -46,7 +55,6 @@ export default function OrderDetailsPage({ user, products, onNavigate, onLoginCl
             {error}
           </p>
         )}
-        {user && order && !canSee && <p className="form-error">This order belongs to another account.</p>}
       </section>
     );
   }
@@ -70,7 +78,7 @@ export default function OrderDetailsPage({ user, products, onNavigate, onLoginCl
             // Show the product photo if the product is still in the shop.
             const product = products.find((p) => p.id === item.productId);
             return (
-              <div className="order-item" key={item.name}>
+              <div className="order-item" key={item.id}>
                 {product && product.image && <img src={imageUrl(product.image)} alt={item.name} />}
                 <div>
                   <p className="item-name">

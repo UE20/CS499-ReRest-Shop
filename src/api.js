@@ -18,7 +18,7 @@ async function request(path, method = 'GET', body = null) {
     response = await fetch(API_URL + path, options);
   } catch {
     // fetch only fails like this when the server cannot be reached.
-    throw new Error('Could not reach the shop server. Please make sure it is running and try again.');
+    throw new Error('Could not reach the shop. Please check your connection and try again.');
   }
 
   const data = await response.json().catch(() => null);
@@ -38,19 +38,13 @@ export function getProduct(id) {
   return request('/products/' + id);
 }
 
-export function createProduct(product) {
-  return request('/products', 'POST', product);
-}
-
-export function updateProduct(id, product) {
-  return request('/products/' + id, 'PUT', product);
-}
-
-export function deleteProduct(id) {
-  return request('/products/' + id, 'DELETE');
-}
-
 // ---------- Sign in ----------
+// The browser keeps the sign-in cookie by itself, and JavaScript cannot read it.
+// Each of these sends back { user }. user is null for a guest.
+
+export function getMe() {
+  return request('/auth/me');
+}
 
 export function logIn(email, password) {
   return request('/auth/login', 'POST', { email: email, password: password });
@@ -60,19 +54,17 @@ export function signUp(name, email, password) {
   return request('/auth/signup', 'POST', { name: name, email: email, password: password });
 }
 
-// ---------- Orders ----------
+export function logOut() {
+  return request('/auth/logout', 'POST');
+}
 
-// All orders (admin page)
-export function getAllOrders() {
+// ---------- My orders ----------
+
+export function getMyOrders() {
   return request('/orders');
 }
 
-// Only the orders of one customer (My orders page)
-export function getMyOrders(email) {
-  return request('/orders?email=' + encodeURIComponent(email));
-}
-
-export function getOrder(id) {
+export function getMyOrder(id) {
   return request('/orders/' + id);
 }
 
@@ -80,6 +72,28 @@ export function placeOrder(order) {
   return request('/orders', 'POST', order);
 }
 
+// ---------- Admin (the server checks the role on each of these) ----------
+
+export function createProduct(product) {
+  return request('/admin/products', 'POST', product);
+}
+
+export function updateProduct(id, product) {
+  return request('/admin/products/' + id, 'PUT', product);
+}
+
+export function deleteProduct(id) {
+  return request('/admin/products/' + id, 'DELETE');
+}
+
+export function getAllOrders() {
+  return request('/admin/orders');
+}
+
+export function getOrder(id) {
+  return request('/admin/orders/' + id);
+}
+
 export function updateOrderStatus(id, status) {
-  return request('/orders/' + id, 'PATCH', { status: status });
+  return request('/admin/orders/' + id, 'PATCH', { status: status });
 }
