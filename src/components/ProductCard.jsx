@@ -1,11 +1,9 @@
 // One product in a grid. Clicking the photo or the name opens the product page.
+import AddToBagButton from './AddToBagButton';
 import { formatPrice } from '../../shared/money';
 import { imageUrl } from '../utils/imageUrl';
 
 export default function ProductCard({ product, onOpen, onAddToBag }) {
-  // true if we still have this product
-  const inStock = product.stock > 0;
-
   return (
     <article className="product-card">
       <button
@@ -32,16 +30,7 @@ export default function ProductCard({ product, onOpen, onAddToBag }) {
 
       <p className="product-card-summary">{product.summary}</p>
 
-      {/* Out of stock products get a disabled button */}
-      {inStock ? (
-        <button className="btn btn-secondary btn-full" onClick={() => onAddToBag(product.id, 1)}>
-          Add to bag
-        </button>
-      ) : (
-        <button className="btn btn-full" disabled>
-          Out of stock
-        </button>
-      )}
+      <AddToBagButton product={product} quantity={1} look="btn-secondary" onAddToBag={onAddToBag} />
     </article>
   );
 }

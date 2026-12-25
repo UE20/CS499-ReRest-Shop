@@ -9,7 +9,6 @@ import ShippingBar from './components/ShippingBar';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import AdminLayout from './components/AdminLayout';
-import AddedToBagModal from './components/AddedToBagModal';
 import CheckoutModal from './components/CheckoutModal';
 
 import HomePage from './pages/HomePage';
@@ -56,8 +55,9 @@ export default function App() {
 
   const [signOutError, setSignOutError] = useState('');
 
-  // Pop-ups. null / false means the pop-up is closed.
-  const [addedProductName, setAddedProductName] = useState(null);
+  // Goes up by 1 each time something is added. The header uses it for the small note and the soft animation.
+  const [addedCount, setAddedCount] = useState(0);
+
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
 
   // ---------- Loading the products ----------
@@ -145,24 +145,21 @@ export default function App() {
 
   // ---------- Bag ----------
 
-  function addToBag(productId, quantity) {
-    const product = products.find((item) => item.id === productId);
-    if (!product || product.stock === 0) {
-      return;
+  // Returns '' when it worked, or a message like "Only 2 left." for the button to show.
+  function addToBag(product, quantity) {
+    const lineInBag = bag.find((line) => line.productId === product.id);
+    const inBag = lineInBag ? lineInBag.quantity : 0;
+    if (inBag + quantity > product.stock) {
+      return 'Only ' + product.stock + ' left' + (inBag > 0 ? ', and you have ' + inBag + ' in your bag.' : '.');
     }
 
-    const lineInBag = bag.find((line) => line.productId === productId);
     if (lineInBag) {
-      // Already in the bag: add to it, but never more than we have in stock.
-      const newQuantity = Math.min(lineInBag.quantity + quantity, product.stock);
-      setBag(
-        bag.map((line) => (line.productId === productId ? { ...line, quantity: newQuantity } : line)),
-      );
+      setBag(bag.map((line) => (line === lineInBag ? { ...line, quantity: inBag + quantity } : line)));
     } else {
-      setBag([...bag, { productId: productId, quantity: quantity }]);
+      setBag([...bag, { productId: product.id, quantity: quantity }]);
     }
-
-    setAddedProductName(product.name); // opens the "Added to bag" pop-up
+    setAddedCount(addedCount + 1);
+    return '';
   }
 
   // The − and + buttons in the bag.
@@ -262,6 +259,7 @@ export default function App() {
           <Header
             user={user}
             bagCount={bagCount}
+            addedCount={addedCount}
             onNavigate={goTo}
             onLoginClick={openSignIn}
             onSignOut={signOut}
@@ -390,18 +388,7 @@ export default function App() {
         </AdminLayout>
       )}
 
-      {/* Pop-ups show on top of any page */}
-      {addedProductName && (
-        <AddedToBagModal
-          productName={addedProductName}
-          onViewBag={() => {
-            setAddedProductName(null);
-            goTo('/bag');
-          }}
-          onClose={() => setAddedProductName(null)}
-        />
-      )}
-
+      {/* Checkout shows on top of the page */}
       {isCheckoutOpen && (
         <CheckoutModal
           lines={bagLines}

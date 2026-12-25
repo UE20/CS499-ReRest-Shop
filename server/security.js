@@ -7,10 +7,16 @@ import { clean } from '../shared/validate.js';
 
 const MINUTE = 60 * 1000;
 
-// Headers that tell the browser to be strict.
+// Headers that tell the browser to be strict. Scripts may only come from our own site.
 // HSTS (always use https) is only for the shop's own address and not for its subdomains,
 // because the shop shares its domain with ReRest.
 export const securityHeaders = helmet({
+  contentSecurityPolicy: {
+    directives: {
+      // Only on https. On this computer (http) it would break the site in Safari.
+      upgradeInsecureRequests: settings.siteUrl.startsWith('https://') ? [] : null,
+    },
+  },
   strictTransportSecurity: settings.siteUrl.startsWith('https://')
     ? { maxAge: 180 * 24 * 60 * 60, includeSubDomains: false }
     : false,

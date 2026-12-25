@@ -2,9 +2,10 @@
 // logo on the left, then the bag and the Login button (or the avatar) on the right.
 import Icon from './Icon';
 import AccountMenu from './AccountMenu';
+import BagNote from './BagNote';
 import { imageUrl } from '../utils/imageUrl';
 
-export default function Header({ user, bagCount, onNavigate, onLoginClick, onSignOut }) {
+export default function Header({ user, bagCount, addedCount, onNavigate, onLoginClick, onSignOut }) {
   return (
     <header className="site-header">
       <div className="container header-inner">
@@ -22,13 +23,19 @@ export default function Header({ user, bagCount, onNavigate, onLoginClick, onSig
             </button>
           )}
 
-          {/* Bag with the number of items */}
-          <button className="nav-link" onClick={() => onNavigate('/bag')}>
-            <Icon name="bag" />
-            <span>
-              <span className="hide-on-phone">Bag </span>({bagCount})
-            </span>
-          </button>
+          {/* Bag with the number of items. A new key starts the small animation again. */}
+          <div className="bag-area">
+            <button className="nav-link" onClick={() => onNavigate('/bag')}>
+              <Icon name="bag" />
+              <span>
+                <span className="hide-on-phone">Bag </span>
+                <span key={addedCount} className={addedCount > 0 ? 'bag-count bag-count-new' : 'bag-count'}>
+                  ({bagCount})
+                </span>
+              </span>
+            </button>
+            <BagNote addedCount={addedCount} onViewBag={() => onNavigate('/bag')} />
+          </div>
 
           {/* Signed in: avatar menu. Guest: Login button */}
           {user ? (

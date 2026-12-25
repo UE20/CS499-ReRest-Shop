@@ -386,6 +386,83 @@ a {
   }
 }
 
+/* The bag number gives a small, soft jump when something is added */
+.bag-area {
+  position: relative;
+}
+
+.bag-count {
+  display: inline-block;
+}
+
+.bag-count-new {
+  animation: bag-count-jump 0.35s ease-out;
+}
+
+@keyframes bag-count-jump {
+  40% {
+    transform: translateY(-3px) scale(1.18);
+  }
+}
+
+/* The small note "Added to your bag". Phone: at the bottom. Desktop: under the bag icon.
+   Clicks go through the empty area around it, so it never blocks the page. */
+.bag-note-area {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  left: 16px;
+  z-index: 40;
+  pointer-events: none;
+}
+
+.bag-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 8px 6px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+  box-shadow: var(--shadow-pop);
+  font-size: 14px;
+  font-weight: 500;
+  pointer-events: auto;
+  animation: bag-note-in 0.2s ease-out;
+}
+
+.bag-note .link-button {
+  min-height: 44px;
+  padding: 0 8px;
+  color: var(--link-blue);
+}
+
+@keyframes bag-note-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (min-width: 768px) {
+  .bag-note-area {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    bottom: auto;
+    left: auto;
+    width: max-content;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bag-count-new,
+  .bag-note {
+    animation: none;
+  }
+}
+
 /* ===== 6. Account menu ===== */
 .account {
   position: relative;
@@ -664,8 +741,16 @@ a {
   color: var(--gray);
 }
 
+/* The button, and a message like "Only 2 left" right under it */
+.add-to-bag {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
 /* Push the button to the bottom so buttons line up across a row */
-.product-card .btn {
+.product-card .add-to-bag {
   margin-top: auto;
 }
 

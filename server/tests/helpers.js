@@ -36,7 +36,7 @@ await runOnServer('CREATE DATABASE ' + testDatabase + ' TEMPLATE template0');
 
 // The app reads DATABASE_URL when it is imported, so set it before the imports below.
 process.env.DATABASE_URL = withDatabase(testDatabase);
-process.env.SITE_URL = 'http://shop.test';
+process.env.SITE_URL = process.env.TEST_SITE_URL || 'http://shop.test'; // the browser tests need a real address
 export const { default: pool, databaseOptions } = await import('../db.js');
 
 const connected = await pool.query('SELECT current_database() AS name');

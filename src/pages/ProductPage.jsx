@@ -2,6 +2,7 @@
 // The product id comes from the link (/product/3).
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
+import AddToBagButton from '../components/AddToBagButton';
 import QuantityStepper from '../components/QuantityStepper';
 import { formatPrice } from '../../shared/money';
 import { getProduct } from '../api';
@@ -85,20 +86,13 @@ export default function ProductPage({ onNavigate, onAddToBag }) {
               <p className="stock in-stock">In stock · {product.stock} available</p>
               <p className="field-label">Quantity</p>
               <QuantityStepper value={quantity} max={product.stock} onChange={setQuantity} />
-              <button
-                className="btn btn-primary btn-full"
-                onClick={() => onAddToBag(product.id, quantity)}
-              >
-                Add to bag
-              </button>
+              <AddToBagButton product={product} quantity={quantity} look="btn-primary" onAddToBag={onAddToBag} />
               <p className="small muted">Shipping and any tax are shown before payment.</p>
             </>
           ) : (
             <>
               <p className="stock out-of-stock">Out of stock</p>
-              <button className="btn btn-full" disabled>
-                Out of stock
-              </button>
+              <AddToBagButton product={product} />
               <button className="btn btn-secondary btn-full" onClick={goBack}>
                 Browse other products
               </button>
