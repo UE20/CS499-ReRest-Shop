@@ -8,17 +8,17 @@ Checked on December 25, 2026, on a copy of the code with its own throwaway datab
 
 ---
 
-## 1. Questions for you (please answer before Step 2)
+## 1. Questions for you (all answered)
 
 | # | Question | What I suggest |
 |---|---|---|
-| Q1 | **The `cs499-final` tag does not exist**, not on this computer and not on GitHub. Which commit did you submit? | The last commit on `main` is `0e577d2` ("Milestone 4"). If that is the one, I can make the tag there, or you can. I will not make it without your OK. |
+| Q1 | *Done.* **The `cs499-final` tag did not exist**, not on this computer and not on GitHub. Which commit did you submit? | The last commit on `main` is `0e577d2` ("Milestone 4"). If that is the one, I can make the tag there, or you can. I will not make it without your OK. |
 | Q2 | **Sales tax.** Today the shop charges 7% to every state, but the code calls it Indiana tax. | Set tax to $0 in one config file until you decide. The server refuses live payments while tax is undecided. |
 | Q3 | **Merging the PR into `main`** changes what your professor sees on GitHub. | Open the PR but do not merge it until your grade is final. |
 | Q4 | **The 10% welcome offer** is in Figma, but not in your brief. | Leave it out, and take "after discounts" out of the top bar, because the shop has no discounts. |
 | Q5 | **Who can open the shop admin?** Figma says Admin and Facilities. | Admin only. Facilities staff look after restrooms, not orders. |
 
-If you just say "OK", I will use my suggestions, and for Q1 I will leave the tag alone until you name the commit.
+Your answers: Q1 is `0e577d2`, and my suggestions for Q2 to Q5. The site address also stays in one setting (`SITE_URL`), because the domain is not confirmed yet.
 
 ---
 
@@ -117,9 +117,10 @@ They are fine on your computer, but must never exist in the real store, because 
 ### Step 1. Check
 - [x] Check the code, the design, the packages and the git history
 - [x] Write this plan
-- [ ] **Your OK**
+- [x] **Your OK** (December 25: suggestions for Q2 to Q5 accepted, and `cs499-final` is now a tag on `0e577d2`)
 
 ### Step 2. Database (ready for Neon)
+- [x] **High** First: `db:setup` and `npm test` refuse any database that is not on this computer
 - [ ] **High** Update Vite and the other packages, remove `npm run deploy`
 - [ ] **High** One settings file for the server: reads `server/.env`, uses SSL for Neon, works with local Postgres
 - [ ] **High** Numbered migrations (`001_...sql`) that run once each and never delete data. `db:setup` no longer drops tables
@@ -189,7 +190,7 @@ They are fine on your computer, but must never exist in the real store, because 
 
 ## 6. What only you can decide
 
-Moves to `docs/OWNER-TODO.md` in Step 7.
+The list to tick off is in [`docs/OWNER-TODO.md`](./OWNER-TODO.md).
 
 - Sales tax: where you must collect it, and if shipping is taxed. Ask Indiana's Department of Revenue or an accountant
 - Shipping price (now $4, free from $75), who ships and how fast
