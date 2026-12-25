@@ -129,17 +129,17 @@ They are fine on your computer, but must never exist in the real store, because 
 - [x] **High** Tests make their own throwaway local database and refuse to run on anything else
 
 ### Step 3. Accounts and security
-- [ ] **High** Sessions saved in the database, with httpOnly cookies (secure on the real site)
-- [ ] **High** One small auth module with two modes: `local` now, `rerest` in summer (explained, not connected)
-- [ ] **High** Every admin route checked on the server
-- [ ] **High** Buyers open only their own orders. Remove `?email=` and the `userId` from the browser
-- [ ] **High** Limits on sign-in, sign-up and checkout
-- [ ] **High** Strict CORS, security headers and protection against forged requests
-- [ ] **High** Check the input on every route, with longest lengths and clear messages instead of 500
-- [ ] **Medium** Same answer time for known and unknown emails, and names with accents, ' and -
-- [ ] **Medium** Demo login buttons only on your computer
-- [ ] **Medium** One shared copy of the form rules, states and categories
-- [ ] **High** Tests: guest, buyer, other buyer and admin on every route
+- [x] **High** Sessions saved in the database, with httpOnly cookies (secure on the real site)
+- [x] **High** One small auth module with two modes: `local` now, `rerest` in summer (explained, not connected)
+- [x] **High** Every admin route checked on the server
+- [x] **High** Buyers open only their own orders. Remove `?email=` and the `userId` from the browser
+- [x] **High** Limits on sign-in, sign-up and checkout
+- [x] **High** Strict CORS, security headers and protection against forged requests
+- [x] **High** Check the input on every route, with longest lengths and clear messages instead of 500
+- [x] **Medium** Same answer time for known and unknown emails, and names with accents, ' and -
+- [x] **Medium** Demo login buttons only on your computer
+- [x] **Medium** One shared copy of the form rules, states and categories
+- [x] **High** Tests: guest, buyer, other buyer and admin on every route
 
 ### Step 4. Payments (Stripe test mode)
 - [ ] **High** One config file for shipping price and tax
