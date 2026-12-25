@@ -1,12 +1,13 @@
-// Admin: one order. Paid orders can be marked as shipped.
+// Admin: one order. A paid order can be packed, shipped and delivered.
 // Orders that are not paid, canceled or refunded have no shipping controls.
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import SummaryRow from '../../components/SummaryRow';
 import ShippingAddress from '../../components/ShippingAddress';
+import ShippingForm from './ShippingForm';
 import { formatPrice } from '../../../shared/money';
 import { statusLabels, closeReasons, wasPaid, getOrderTotal } from '../../utils/orderHelpers';
-import { getOrder, updateOrderStatus } from '../../api';
+import { getOrder } from '../../api';
 
 export default function AdminOrderPage({ onNavigate }) {
   const { id } = useParams();
@@ -15,18 +16,9 @@ export default function AdminOrderPage({ onNavigate }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // The status picked in the dropdown, and the messages after saving.
-  const [newStatus, setNewStatus] = useState('paid');
-  const [isSaving, setIsSaving] = useState(false);
-  const [savedMessage, setSavedMessage] = useState('');
-  const [saveError, setSaveError] = useState('');
-
   useEffect(() => {
     getOrder(id)
-      .then((data) => {
-        setOrder(data);
-        setNewStatus(data.status);
-      })
+      .then((data) => setOrder(data))
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, [id]);
@@ -53,7 +45,7 @@ export default function AdminOrderPage({ onNavigate }) {
 
   const isPending = order.status === 'pending';
   const isPaid = wasPaid(order);
-  const canShip = order.status === 'paid' || order.status === 'shipped';
+  const canShip = ['paid', 'packed', 'shipped', 'delivered'].includes(order.status);
 
   // Some old pending orders have no shipping and tax.
   let shippingText = 'Not set';
@@ -61,20 +53,6 @@ export default function AdminOrderPage({ onNavigate }) {
   if (order.shippingCents !== null) {
     shippingText = order.shippingCents === 0 ? 'Free' : formatPrice(order.shippingCents);
     taxText = formatPrice(order.taxCents);
-  }
-
-  // Save the new status in the database and show a short message.
-  async function handleUpdateClick() {
-    setIsSaving(true);
-    setSaveError('');
-    try {
-      const updatedOrder = await updateOrderStatus(order.id, newStatus);
-      setOrder(updatedOrder);
-      setSavedMessage('Status updated.');
-    } catch (err) {
-      setSaveError(err.message);
-    }
-    setIsSaving(false);
   }
 
   return (
@@ -90,7 +68,7 @@ export default function AdminOrderPage({ onNavigate }) {
       {isPending && <p className="status status-pending big-status">Payment pending · Not paid yet</p>}
       {canShip && (
         <p className="status status-paid big-status">
-          Payment confirmed · {order.status === 'shipped' ? 'Shipped' : 'Paid'}
+          Payment confirmed · {order.status === 'paid' ? 'Paid' : statusLabels[order.status]}
         </p>
       )}
       {!isPending && !canShip && (
@@ -138,38 +116,14 @@ export default function AdminOrderPage({ onNavigate }) {
       </div>
 
       <div className="admin-block">
-        {/* Only paid orders can be marked as shipped */}
+        {/* Only paid orders can be sent */}
         <h2 className="small-heading">Fulfillment</h2>
-        {!canShip ? (
+        {canShip ? (
+          <ShippingForm order={order} onSaved={setOrder} />
+        ) : (
           <p className="muted">
             {isPending ? 'Fulfillment opens after payment is confirmed.' : 'There is nothing to ship for this order now.'}
           </p>
-        ) : (
-          <div className="fulfillment">
-            <label className="visually-hidden" htmlFor="order-status">
-              Order status
-            </label>
-            <select
-              id="order-status"
-              value={newStatus}
-              onChange={(event) => {
-                setNewStatus(event.target.value);
-                setSavedMessage('');
-              }}
-            >
-              <option value="paid">Preparing</option>
-              <option value="shipped">Shipped</option>
-            </select>
-            <button className="btn btn-primary" onClick={handleUpdateClick} disabled={isSaving}>
-              {isSaving ? 'Saving...' : 'Update status'}
-            </button>
-            {savedMessage && <p className="saved-message">{savedMessage}</p>}
-            {saveError && (
-              <p className="form-error" role="alert">
-                {saveError}
-              </p>
-            )}
-          </div>
         )}
       </div>
     </>

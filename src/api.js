@@ -96,6 +96,15 @@ export function cancelCheckout(orderId) {
 
 // ---------- Admin (the server checks the role on each of these) ----------
 
+// These two also send hidden products.
+export function getAdminProducts() {
+  return request('/admin/products');
+}
+
+export function getAdminProduct(id) {
+  return request('/admin/products/' + id);
+}
+
 export function createProduct(product) {
   return request('/admin/products', 'POST', product);
 }
@@ -104,8 +113,9 @@ export function updateProduct(id, product) {
   return request('/admin/products/' + id, 'PUT', product);
 }
 
-export function deleteProduct(id) {
-  return request('/admin/products/' + id, 'DELETE');
+// Hide a product from the shop, or show it again.
+export function setProductHidden(id, isHidden) {
+  return request('/admin/products/' + id, 'PATCH', { isHidden: isHidden });
 }
 
 // These three send back the product with its photos.
@@ -142,6 +152,12 @@ export function getOrder(id) {
   return request('/admin/orders/' + id);
 }
 
-export function updateOrderStatus(id, status) {
-  return request('/admin/orders/' + id, 'PATCH', { status: status });
+// values is { status, carrier, trackingNumber }.
+export function updateOrder(id, values) {
+  return request('/admin/orders/' + id, 'PATCH', values);
+}
+
+// Sends back { day, week, month, all }, each { orders, cents }.
+export function getSales() {
+  return request('/admin/sales');
 }

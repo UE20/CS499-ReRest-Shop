@@ -103,7 +103,7 @@ test('the admin makes a code, and a customer uses it', async () => {
   await row.waitFor();
   assert.match(await row.textContent(), /1 of 1.*Used up/);
   await open(admin, '/admin/orders');
-  await admin.getByRole('button', { name: 'View →' }).first().click();
+  await admin.getByRole('button', { name: /^View order/ }).first().click();
   await admin.getByText('Code THREE-OFF').waitFor();
   assert.deepEqual([...admin.problems, ...page.problems], []);
 });

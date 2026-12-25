@@ -22,6 +22,8 @@ import MyOrdersPage from './pages/MyOrdersPage';
 import OrderDetailsPage from './pages/OrderDetailsPage';
 import AccessDeniedPage from './pages/AccessDeniedPage';
 import NotFoundPage from './pages/NotFoundPage';
+import InfoPage from './pages/info/InfoPage';
+import { infoPages } from './pages/info/texts';
 import AdminProductsPage from './pages/admin/AdminProductsPage';
 import ProductFormPage from './pages/admin/ProductFormPage';
 import AdminOrdersPage from './pages/admin/AdminOrdersPage';
@@ -43,8 +45,13 @@ export default function App() {
   const [productsLoading, setProductsLoading] = useState(true);
   const [productsError, setProductsError] = useState('');
 
-  // Each bag line looks like { productId: 1, quantity: 2 }. It starts with the bag saved in the browser.
+  // Each bag line looks like { productId: 1, quantity: 2, seenPriceCents: 1800 }.
+  // It starts with the bag saved in the browser. seenPriceCents is only for "The price changed".
   const [bag, setBag] = useState(loadBag);
+
+  // Items the shop is holding for this customer, because they went to Stripe and came back without paying.
+  // They are still theirs to buy, so the bag must not call them sold out.
+  const [heldItems, setHeldItems] = useState([]);
 
   // The signed-in account, or null when nobody is signed in.
   // userLoading is true until the server has told us who it is.
@@ -74,18 +81,24 @@ export default function App() {
       .finally(() => setProductsLoading(false));
   }
 
+  // The customer went to Stripe before. Maybe they paid and closed the page, or came back without paying.
+  function checkWaitingOrder() {
+    const waitingOrder = loadWaitingOrder();
+    if (waitingOrder) {
+      getMyOrder(waitingOrder)
+        .then(updateWaitingOrder)
+        .catch(() => {});
+    }
+  }
+
   // When the site opens: load the products and ask the server who is signed in.
   useEffect(() => {
     loadProducts();
     getMe()
       .then((data) => {
         setUser(data.user);
-        // The customer may have paid and closed the page before it came back here.
-        const waitingOrder = loadWaitingOrder();
-        if (data.user && waitingOrder) {
-          getMyOrder(waitingOrder)
-            .then(removePaidItems)
-            .catch(() => {});
+        if (data.user) {
+          checkWaitingOrder();
         }
       })
       .catch(() => {}) // the shop still works for guests
@@ -104,6 +117,7 @@ export default function App() {
       if (event.persisted) {
         setIsCheckoutOpen(false);
         loadProducts();
+        checkWaitingOrder();
       }
     }
     window.addEventListener('pageshow', handlePageShow);
@@ -115,18 +129,20 @@ export default function App() {
   const isAdmin = user !== null && user.role === 'admin';
 
   // Bag lines plus the product details the bag page needs.
-  // A line is skipped if its product is not loaded (or was deleted).
+  // A line is skipped if its product is not loaded (or is not sold any more).
   const bagLines = [];
   bag.forEach((line) => {
     const product = products.find((item) => item.id === line.productId);
     if (product) {
+      const held = heldItems.find((item) => item.productId === line.productId);
       bagLines.push({
         productId: line.productId,
         quantity: line.quantity,
         name: product.name,
         priceCents: product.priceCents,
         photo: product.photos[0],
-        stock: product.stock,
+        stock: product.stock + (held ? held.quantity : 0),
+        seenPriceCents: line.seenPriceCents,
       });
     }
   });
@@ -157,7 +173,7 @@ export default function App() {
     if (lineInBag) {
       setBag(bag.map((line) => (line === lineInBag ? { ...line, quantity: inBag + quantity } : line)));
     } else {
-      setBag([...bag, { productId: product.id, quantity: quantity }]);
+      setBag([...bag, { productId: product.id, quantity: quantity, seenPriceCents: product.priceCents }]);
     }
     setAddedCount(addedCount + 1);
     return '';
@@ -204,6 +220,8 @@ export default function App() {
       setPathAfterSignIn('/bag');
       goTo('/signin');
     } else {
+      // The customer saw the prices in the bag, so "The price changed" can go now.
+      setBag(bagLines.map((line) => ({ productId: line.productId, quantity: line.quantity, seenPriceCents: line.priceCents })));
       setIsCheckoutOpen(true);
     }
   }
@@ -219,13 +237,28 @@ export default function App() {
     window.location.assign(checkout.url);
   }
 
-  // When the order we were waiting for is paid, its items leave the bag. This happens once.
-  function removePaidItems(order) {
-    if (order.id === loadWaitingOrder() && wasPaid(order)) {
-      saveWaitingOrder(null);
-      setBag((oldBag) => withoutOrderedItems(oldBag, order.items));
-      loadProducts(); // the stock went down, so get the new numbers
+  // Looks at the order we were waiting for. When it is paid, its items leave the bag. This happens once.
+  function updateWaitingOrder(order) {
+    if (order.id !== loadWaitingOrder()) {
+      return;
     }
+    if (order.status === 'pending') {
+      setHeldItems(order.items);
+      return;
+    }
+    setHeldItems([]);
+    saveWaitingOrder(null);
+    if (wasPaid(order)) {
+      setBag((oldBag) => withoutOrderedItems(oldBag, order.items));
+    }
+    loadProducts(); // the stock changed, so get the new numbers
+  }
+
+  // The customer came back with "Cancel". The shop is not holding anything for them now.
+  function handleCheckoutCanceled() {
+    setHeldItems([]);
+    saveWaitingOrder(null);
+    loadProducts();
   }
 
   // ---------- Admin ----------
@@ -238,12 +271,6 @@ export default function App() {
     } else {
       navigate('/admin/products', { state: { message: 'Product saved.' } });
     }
-  }
-
-  // After the admin deletes a product. Also take it out of the bag.
-  function handleProductDeleted(productId) {
-    setProducts(products.filter((product) => product.id !== productId));
-    setBag(bag.filter((line) => line.productId !== productId));
   }
 
   // ---------- What to show ----------
@@ -305,6 +332,9 @@ export default function App() {
                 element={
                   <BagPage
                     lines={bagLines}
+                    removedCount={bag.length - bagLines.length}
+                    loading={productsLoading}
+                    error={productsError}
                     user={user}
                     onChangeQuantity={changeQuantity}
                     onRemove={removeFromBag}
@@ -321,7 +351,7 @@ export default function App() {
                   <ConfirmationPage
                     user={user}
                     userLoading={userLoading}
-                    onOrderLoaded={removePaidItems}
+                    onOrderLoaded={updateWaitingOrder}
                     onNavigate={goTo}
                     onLoginClick={openSignIn}
                   />
@@ -330,7 +360,7 @@ export default function App() {
               <Route
                 path="/checkout-canceled/:id"
                 element={
-                  <CheckoutCanceledPage user={user} userLoading={userLoading} onCanceled={loadProducts} onNavigate={goTo} />
+                  <CheckoutCanceledPage user={user} userLoading={userLoading} onCanceled={handleCheckoutCanceled} onNavigate={goTo} />
                 }
               />
               <Route
@@ -349,13 +379,17 @@ export default function App() {
                   />
                 }
               />
+              {/* About, Contact, FAQ, Shipping, Returns, Terms and Privacy */}
+              {infoPages.map((page) => (
+                <Route key={page.path} path={page.path} element={<InfoPage page={page} />} />
+              ))}
               {/* Someone who is not an admin tried to open an admin page */}
               <Route path="/admin/*" element={<AccessDeniedPage user={user} userLoading={userLoading} onNavigate={goTo} onLoginClick={openSignIn} />} />
               <Route path="*" element={<NotFoundPage onNavigate={goTo} />} />
             </Routes>
           </main>
 
-          <Footer onNavigate={goTo} />
+          <Footer />
         </>
       )}
 
@@ -366,15 +400,7 @@ export default function App() {
             <Route path="/admin" element={<Navigate to="/admin/products" replace />} />
             <Route
               path="/admin/products"
-              element={
-                <AdminProductsPage
-                  products={products}
-                  loading={productsLoading}
-                  error={productsError}
-                  onNavigate={goTo}
-                  onDeleted={handleProductDeleted}
-                />
-              }
+              element={<AdminProductsPage onProductsChanged={loadProducts} onNavigate={goTo} />}
             />
             <Route
               path="/admin/products/new"

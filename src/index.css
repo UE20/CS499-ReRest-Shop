@@ -602,26 +602,23 @@ a {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px 24px;
+  gap: 0 24px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.footer-links a,
-.footer-link-button {
-  padding: 0;
-  border: none;
-  background: none;
+.footer-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   font-size: 14px;
   font-weight: 500;
   color: var(--white);
   text-decoration: none;
-  cursor: pointer;
 }
 
-.footer-links a:hover,
-.footer-link-button:hover {
+.footer-links a:hover {
   text-decoration: underline;
 }
 
@@ -1721,21 +1718,52 @@ a {
   margin-top: 12px;
 }
 
-.fulfillment {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
+.shipping-form {
+  max-width: 560px;
 }
 
-.fulfillment select {
-  min-height: 48px;
-  min-width: 200px;
-  padding: 0 14px;
-  border: 1px solid var(--navy);
+/* The four boxes with the sales totals */
+.sales {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 0 0 28px;
+}
+
+.sales-box {
+  padding: 16px 20px;
+  border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--white);
-  color: var(--navy);
+}
+
+.sales-box dt {
+  font-size: 13px;
+  color: var(--gray);
+}
+
+.sales-box dd {
+  margin: 4px 0 0;
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.stock-warning {
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  border-left: 3px solid var(--gold);
+  background: var(--white);
+  font-size: 14px;
+}
+
+.admin-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+
+.admin-filters .admin-search {
+  flex: 1 1 260px;
 }
 
 .saved-message {
@@ -1810,4 +1838,57 @@ a {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+}
+
+/* ---------- Text pages: About, Contact, FAQ, Shipping, Returns, Terms, Privacy ---------- */
+
+.info-page {
+  max-width: 760px;
+}
+
+.info-page h2 {
+  margin: 28px 0 8px;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.info-page p,
+.info-page li {
+  line-height: 1.7;
+  color: var(--gray);
+}
+
+.info-page .page-subtitle {
+  margin-bottom: 0;
+}
+
+.info-page ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.info-page a {
+  color: var(--link-blue);
+}
+
+.draft-note {
+  margin-top: 20px;
+  padding: 12px 16px;
+  border-left: 3px solid var(--gold);
+  background: var(--line);
+}
+
+.to-decide {
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--light-blue);
+  color: var(--navy);
+}
+
+/* "The price changed" and "not sold any more" in the bag */
+.bag-line-note {
+  padding-left: 10px;
+  border-left: 3px solid var(--gold);
 }

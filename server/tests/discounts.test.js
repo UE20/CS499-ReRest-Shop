@@ -31,7 +31,7 @@ async function newCode(changes = {}) {
   return code;
 }
 async function newProduct(priceCents, stock = 50) {
-  const res = await admin.post(API + '/admin/products').send({ name: 'Item ' + priceCents, category: 'Other', priceCents, stock });
+  const res = await admin.post(API + '/admin/products').send({ name: 'Item ' + priceCents, category: 'Other', priceCents, stockChange: stock, isHidden: false });
   return res.body.id;
 }
 const apply = (buyer, code, items) =>

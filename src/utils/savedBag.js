@@ -1,5 +1,5 @@
 // Keeps the bag in the browser, so it is still there after a refresh and after Stripe's page.
-// Only product numbers and quantities are saved. Prices always come from the server.
+// The saved price is only there to say "the price changed". The real prices always come from the server.
 
 const BAG = 'rerest-shop-bag';
 const WAITING_ORDER = 'rerest-shop-waiting-order';
@@ -28,7 +28,11 @@ export function loadBag() {
   }
   return saved
     .filter((line) => line && Number.isInteger(line.productId) && Number.isInteger(line.quantity) && line.quantity > 0)
-    .map((line) => ({ productId: line.productId, quantity: line.quantity }));
+    .map((line) => ({
+      productId: line.productId,
+      quantity: line.quantity,
+      seenPriceCents: Number.isInteger(line.seenPriceCents) ? line.seenPriceCents : null,
+    }));
 }
 
 export function saveBag(bag) {

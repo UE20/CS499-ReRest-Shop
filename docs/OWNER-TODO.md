@@ -20,7 +20,9 @@ Nobody can decide or do these for you. Tick them off as you go: `[ ]` = to do, `
 - [ ] Returns: how many days, who pays to send it back, and what happens with opened hygiene products.
 - [ ] Shipping: who packs, how fast, and with which carrier.
 - [ ] The business name, address and contact email for Terms, Privacy and Contact.
-- [ ] Read and approve every page marked DRAFT.
+- [ ] Read and approve every page marked DRAFT. The texts are in `src/pages/info/texts.jsx`. Each open question is marked "To decide", and `isDraft: false` takes the DRAFT note away. Get help from someone who knows the law for Returns, Terms and Privacy.
+- [ ] The contact email goes in `CONTACT_EMAIL` in `shared/shop-config.js`.
+- [ ] Ask the accountant one more thing: is sales tax counted before or after a discount? The shop counts it after.
 
 ## For class
 

@@ -1,6 +1,7 @@
 // Loads orders in the shape React uses. Used by the customer routes and the admin routes.
 
 import pool from './db.js';
+import { trackingLink } from '../shared/carriers.js';
 
 // Puts the ship_ columns back together as one address object for React.
 // Old unpaid orders have no address, so they get null.
@@ -54,6 +55,9 @@ export async function loadOrders(whereText, values) {
     paymentId: row.stripe_payment_id,
     problem: row.problem,
     address: addressFromRow(row),
+    carrier: row.carrier,
+    trackingNumber: row.tracking_number,
+    trackingLink: trackingLink(row.carrier, row.tracking_number),
     items: itemResult.rows
       .filter((item) => item.order_id === row.id)
       .map((item) => ({

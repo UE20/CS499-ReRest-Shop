@@ -90,7 +90,6 @@ export default function ProductPage({ onNavigate, onAddToBag }) {
               <button className="btn btn-secondary btn-full" onClick={goBack}>
                 Browse other products
               </button>
-              <p className="small muted">Back in stock soon.</p>
             </>
           )}
 

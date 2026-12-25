@@ -66,10 +66,22 @@ test('the admin uploads, reorders and removes photos, and the fade starts by its
   const [firstBox, secondBox] = await Promise.all([0, 1].map((i) => photo.locator('img').nth(i).boundingBox()));
   assert.deepEqual(firstBox, secondBox); // same size, same place
 
+  // Write down the opacity on every frame for one second, so a slow computer cannot change the result.
+  const frames = photo.locator('.second-photo').evaluate(
+    (image) =>
+      new Promise((resolve) => {
+        const seen = [];
+        const start = performance.now();
+        const look = () => {
+          seen.push(Number(getComputedStyle(image).opacity));
+          performance.now() - start < 1000 ? requestAnimationFrame(look) : resolve(seen);
+        };
+        look();
+      }),
+  );
   await photo.hover();
-  await shopper.waitForTimeout(120);
-  const halfway = await secondOpacity(photo);
-  assert.ok(halfway > 0 && halfway < 1, 'it fades and does not jump: ' + halfway);
+  const halfway = (await frames).find((opacity) => opacity > 0 && opacity < 1);
+  assert.ok(halfway !== undefined, 'it fades and does not jump');
   await shopper.waitForTimeout(400);
   const [red, green, blue] = await middleColor(shopper, photo);
   assert.ok(blue > 230 && red < 25 && green < 25, 'photo 2 is on the screen: ' + [red, green, blue]);

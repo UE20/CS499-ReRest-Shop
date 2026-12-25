@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import PhotoEditor from './PhotoEditor';
 import { categories } from '../../../shared/categories';
-import { getProduct, createProduct, updateProduct } from '../../api';
+import { getAdminProduct, createProduct, updateProduct } from '../../api';
 import { dollarsToCents } from '../../../shared/money';
 import { checkProduct } from '../../../shared/validate';
 
@@ -20,7 +20,7 @@ export default function ProductFormPage({ onSaved, onPhotosChanged, onNavigate }
     if (id === undefined) {
       return;
     }
-    getProduct(id)
+    getAdminProduct(id)
       .then((data) => setProduct(data))
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
@@ -70,7 +70,10 @@ function ProductForm({ product, onSaved, onPhotosChanged, onCancel }) {
   const [description, setDescription] = useState(isEditing ? product.description : '');
   const [category, setCategory] = useState(isEditing ? product.category : '');
   const [price, setPrice] = useState(isEditing ? (product.priceCents / 100).toFixed(2) : '');
+  // startStock is the number the form began with. Only the difference is sent (see the server).
+  const [startStock, setStartStock] = useState(isEditing ? product.stock : 0);
   const [stock, setStock] = useState(isEditing ? String(product.stock) : '');
+  const [isHidden, setIsHidden] = useState(isEditing ? product.isHidden : false);
   const [includesText, setIncludesText] = useState(isEditing ? product.includes.join('\n') : '');
   const [error, setError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -94,8 +97,9 @@ function ProductForm({ product, onSaved, onPhotosChanged, onCancel }) {
       description: description.trim(),
       category: category,
       priceCents: dollarsToCents(price), // "18.50" becomes 1850, a wrong price becomes null
-      stock: stock.trim() === '' ? null : Number(stock), // inputs give us text
+      stockChange: stock.trim() === '' || Number(stock) < 0 ? null : Number(stock) - startStock, // inputs give us text
       includes: isKit ? includes : [],
+      isHidden: isHidden,
     };
 
     // Check the form before saving. The server checks it again.
@@ -113,6 +117,15 @@ function ProductForm({ product, onSaved, onPhotosChanged, onCancel }) {
     } catch (err) {
       setError(err.message);
       setIsSaving(false);
+      // Maybe someone just bought it. Show the stock of this moment, so the admin can correct it.
+      if (isEditing && productData.stockChange !== 0) {
+        getAdminProduct(product.id)
+          .then((fresh) => {
+            setStartStock(fresh.stock);
+            setStock(String(fresh.stock));
+          })
+          .catch(() => {});
+      }
     }
   }
 
@@ -220,6 +233,11 @@ function ProductForm({ product, onSaved, onPhotosChanged, onCancel }) {
               />
             </div>
           )}
+
+          <label className="checkbox">
+            <input type="checkbox" checked={!isHidden} onChange={(event) => setIsHidden(!event.target.checked)} />
+            Show in the shop
+          </label>
 
           {error && (
             <p className="form-error" role="alert">

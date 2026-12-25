@@ -180,16 +180,16 @@ They are fine on your computer, but must never exist in the real store, because 
 - [x] **High** Server tests for every rule, and a browser purchase with a code
 
 ### Step 5. Complete the store
-- [ ] **High** Bag saved after refresh, with a message when stock or price changed
-- [ ] **High** Order done page, My orders, order details with tracking number
-- [ ] **High** Admin orders: paid, packed, shipped, delivered, refunded, and tracking number. An unpaid order can never be shipped
-- [ ] **High** Admin products: hide instead of delete, so nothing is lost
-- [ ] **High** Admin stock edits send the change (+5), not the new number, so they never overwrite a sale made at the same moment
-- [ ] **Medium** Low-stock warning and simple sales totals
+- [x] **High** Bag saved after refresh, with a message when stock or price changed
+- [x] **High** Order done page, My orders, order details with tracking number
+- [x] **High** Admin orders: paid, packed, shipped, delivered, refunded, and tracking number. An unpaid order can never be shipped
+- [x] **High** Admin products: hide instead of delete, so nothing is lost
+- [x] **High** Admin stock edits send the change (+5), not the new number, so they never overwrite a sale made at the same moment
+- [x] **Medium** Low-stock warning and simple sales totals
 - [x] **Medium** Product photos ready for Cloudinary, off without keys (done in B)
-- [ ] **Medium** Emails (order received, shipped) ready for Resend, off without keys
-- [ ] **Medium** Pages: About the shop, Contact, FAQ, Shipping, Returns, Terms, Privacy. Legal text marked DRAFT
-- [ ] **Low** Remove "Back in stock soon." and other promises nobody checked
+- [x] **Medium** Emails (order received, shipped) ready for Resend, off without keys
+- [x] **Medium** Pages: About the shop, Contact, FAQ, Shipping, Returns, Terms, Privacy. Legal text marked DRAFT
+- [x] **Low** Remove "Back in stock soon." and other promises nobody checked
 
 ### Step 6. Look and quality
 - [ ] **High** Normal links under `/shop` instead of `#`. The product list moves from `/shop` to `/products`, so it is `/shop/products` and not `/shop/shop`

@@ -3,6 +3,7 @@
 
 import { states } from './states.js';
 import { categories } from './categories.js';
+import { carrierNames } from './carriers.js';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/; // name@example.com
 // Letters from any language, spaces and . ' - so "José García" and "O'Neil-Smith" work.
@@ -183,7 +184,8 @@ export const MAX_ID = 2147483647;
 
 // ---------- Products (admin) ----------
 
-// product has name, category, priceCents, stock, summary, description and includes.
+// product has name, category, priceCents, stockChange, summary, description, includes and isHidden.
+// stockChange is the first stock of a new product, or how much the stock goes up or down (like 5 or -2).
 export function checkProduct(product) {
   const name = clean(product.name);
   if (name.length < 2 || name.length > 80) {
@@ -195,8 +197,11 @@ export function checkProduct(product) {
   if (!Number.isInteger(product.priceCents) || product.priceCents <= 0 || product.priceCents > 100000) {
     return 'Price must be more than $0 and at most $1000, with up to 2 decimals.';
   }
-  if (!Number.isInteger(product.stock) || product.stock < 0 || product.stock > 10000) {
+  if (!Number.isInteger(product.stockChange) || Math.abs(product.stockChange) > 10000) {
     return 'Stock must be a whole number from 0 to 10000.';
+  }
+  if (typeof product.isHidden !== 'boolean') {
+    return 'Please choose if the product shows in the shop.';
   }
   if (clean(product.summary).length > 120) {
     return 'The short line can be at most 120 characters.';
@@ -211,6 +216,26 @@ export function checkProduct(product) {
   }
   if (!includes.every((item) => typeof item === 'string' && item.length <= 120)) {
     return 'Each included item can be at most 120 characters.';
+  }
+  return '';
+}
+
+// ---------- Shipping (admin) ----------
+
+// values is { status, carrier, trackingNumber }. The tracking number is optional.
+export function checkShipping(values) {
+  if (!['paid', 'packed', 'shipped', 'delivered'].includes(values.status)) {
+    return 'Please choose a status from the list.';
+  }
+  const trackingNumber = clean(values.trackingNumber);
+  if (trackingNumber === '') {
+    return '';
+  }
+  if (!/^[A-Za-z0-9 -]{5,40}$/.test(trackingNumber)) {
+    return 'The tracking number needs 5 to 40 letters and numbers.';
+  }
+  if (!carrierNames.includes(values.carrier)) {
+    return 'Please choose who delivers the package.';
   }
   return '';
 }

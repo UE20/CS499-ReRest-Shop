@@ -110,6 +110,22 @@ export default function OrderDetailsPage({ user, userLoading, products, onNaviga
             );
           })}
 
+          {/* The tracking number, as soon as the admin added it */}
+          {order.trackingNumber && (
+            <>
+              <h2 className="small-heading">Tracking</h2>
+              <p>
+                {order.carrier === 'Other' ? '' : order.carrier + ' · '}
+                {order.trackingNumber}
+              </p>
+              {order.trackingLink && (
+                <a className="link-button" href={order.trackingLink} target="_blank" rel="noreferrer">
+                  Track your package ↗
+                </a>
+              )}
+            </>
+          )}
+
           {/* The address saved with the order (some old orders have none) */}
           <h2 className="small-heading">Delivery address</h2>
           {order.address ? (

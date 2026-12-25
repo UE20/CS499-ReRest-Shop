@@ -19,6 +19,7 @@ export async function loadProducts(whereText = '', values = []) {
     category: row.category,
     priceCents: row.price_cents,
     stock: row.stock,
+    isHidden: row.is_hidden,
     summary: row.summary,
     description: row.description,
     includes: row.includes,

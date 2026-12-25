@@ -25,7 +25,7 @@ function deliver({ payload, signature }) {
 
 // A new product with this many in stock, so the tests do not disturb each other.
 async function newProduct(stock, priceCents = 1000) {
-  const res = await admin.post(API + '/admin/products').send({ name: 'Test item', category: 'Other', priceCents, stock });
+  const res = await admin.post(API + '/admin/products').send({ name: 'Test item', category: 'Other', priceCents, stockChange: stock, isHidden: false });
   return res.body.id;
 }
 const stockOf = async (id) => (await guest.get(API + '/products/' + id)).body.stock;

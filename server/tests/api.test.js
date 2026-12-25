@@ -14,7 +14,7 @@ const API = '/shop/api';
 const guest = visitor(app);
 const admin = await signedIn(app, 'admin');
 const buyer = await signedIn(app);
-const kit = { name: 'Test Kit', category: 'Hygiene kits', priceCents: 1200, stock: 3 };
+const kit = { name: 'Test Kit', category: 'Hygiene kits', priceCents: 1200, stockChange: 3, isHidden: false };
 
 test('everyone can see the products, with prices in cents', async () => {
   const list = await guest.get(API + '/products');
@@ -27,16 +27,46 @@ test('everyone can see the products, with prices in cents', async () => {
   assert.equal(missing.body.message, 'Product not found.');
 });
 
-test('an admin adds, edits and deletes a product', async () => {
+test('an admin adds and edits a product', async () => {
   const added = await admin.post(API + '/admin/products').send({ ...kit, includes: ['1 pouch', ' '] });
   assert.equal(added.status, 201);
-  assert.deepEqual(added.body.includes, ['1 pouch']);
+  assert.deepEqual([added.body.includes, added.body.stock, added.body.photos], [['1 pouch'], 3, []]);
 
   const path = API + '/admin/products/' + added.body.id;
-  assert.equal((await admin.put(path).send({ ...kit, priceCents: 2150 })).body.priceCents, 2150);
+  assert.equal((await admin.put(path).send({ ...kit, priceCents: 2150, stockChange: 0 })).body.priceCents, 2150);
   assert.equal((await guest.get(API + '/products/' + added.body.id)).body.priceCents, 2150);
-  assert.equal((await admin.delete(path)).status, 200);
-  assert.equal((await admin.put(path).send(kit)).status, 404);
+  assert.equal((await admin.put(API + '/admin/products/99999').send(kit)).status, 404);
+  assert.equal((await admin.delete(path)).status, 404); // there is no way to delete a product
+  await admin.patch(path).send({ isHidden: true });
+});
+
+test('a hidden product is not in the shop and cannot be bought, but nothing is lost', async () => {
+  const id = (await admin.post(API + '/admin/products').send(kit)).body.id;
+  const path = API + '/admin/products/' + id;
+  assert.equal((await admin.patch(path).send({ isHidden: true })).body.isHidden, true);
+  assert.equal((await guest.get(API + '/products/' + id)).status, 404);
+  assert.equal((await guest.get(API + '/products')).body.some((product) => product.id === id), false);
+  assert.equal((await admin.get(path)).body.name, 'Test Kit');
+  assert.equal((await admin.get(API + '/admin/products')).body.some((product) => product.id === id), true);
+  const apply = await buyer.post(API + '/checkout/discount').send({ discountCode: 'X', items: [{ productId: id, quantity: 1 }] });
+  assert.equal(apply.status, 409); // the same check as the Pay button
+
+  assert.equal((await admin.patch(path).send({ isHidden: 'x' })).status, 400);
+  assert.equal((await admin.patch(API + '/admin/products/99999').send({ isHidden: true })).status, 404);
+  await admin.patch(path).send({ isHidden: false });
+  assert.equal((await guest.get(API + '/products/' + id)).status, 200);
+  await admin.patch(path).send({ isHidden: true });
+});
+
+test('a stock edit never brings back an item that was just sold', async () => {
+  const id = (await admin.post(API + '/admin/products').send({ ...kit, isHidden: true })).body.id;
+  const path = API + '/admin/products/' + id;
+  // The admin opens the form (stock 3) and types 8, which is +5. Meanwhile two are sold.
+  await pool.query('UPDATE products SET stock = stock - 2 WHERE id = $1', [id]);
+  assert.equal((await admin.put(path).send({ ...kit, isHidden: true, stockChange: 5 })).body.stock, 6); // 3 - 2 + 5
+  const tooMuch = await admin.put(path).send({ ...kit, isHidden: true, stockChange: -7 });
+  assert.equal(tooMuch.status, 409);
+  assert.match(tooMuch.body.message, /There are 6 left/);
 });
 
 test('a product with wrong values is refused and not saved', async () => {
@@ -46,8 +76,11 @@ test('a product with wrong values is refused and not saved', async () => {
     { priceCents: 12.5 },
     { priceCents: '1200' },
     { priceCents: undefined },
-    { stock: -1 },
-    { stock: 1.5 },
+    { stockChange: -1 },
+    { stockChange: 1.5 },
+    { stockChange: '3' },
+    { stockChange: 10001 },
+    { isHidden: 'no' },
     { category: 'Cars' },
     { name: 'x' },
     { name: 'x'.repeat(81) },
@@ -83,14 +116,4 @@ test('strange requests get a clear answer, never a server error', async () => {
     assert.equal(res.status, status, res.req.method + ' ' + res.req.path.slice(0, 60));
     assert.equal(/ at |node_modules|SELECT|error:/.test(res.text), false, 'no details for the visitor');
   }
-});
-
-test('only a paid order can be marked as shipped', async () => {
-  const order = await pool.query(`INSERT INTO orders (user_id, status) VALUES ($1, 'pending') RETURNING id`, [buyer.user.id]);
-  const path = API + '/admin/orders/' + order.rows[0].id;
-  assert.equal((await admin.patch(path).send({ status: 'shipped' })).status, 400);
-  assert.equal((await admin.patch(path).send({ status: 'pending' })).status, 400);
-  await pool.query(`UPDATE orders SET status = 'paid' WHERE id = $1`, [order.rows[0].id]);
-  assert.equal((await admin.patch(path).send({ status: 'shipped' })).body.status, 'shipped');
-  assert.equal((await admin.patch(API + '/admin/orders/999999').send({ status: 'shipped' })).status, 404);
 });

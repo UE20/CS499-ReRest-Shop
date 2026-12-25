@@ -1,9 +1,10 @@
-// Checks the database, starts listening and closes old checkouts every minute.
+// Checks the database and starts listening. Every minute it closes old checkouts and sends emails that are still missing.
 // Used by index.js (the real server) and fake-stripe/run.js.
 
 import pool from './db.js';
 import settings from './settings.js';
 import { closeOldCheckouts } from './payments/checkout.js';
+import { sendWaitingEmails } from './emails/index.js';
 
 export async function startServer(app, stripe) {
   if (!settings.databaseUrl) {
@@ -32,4 +33,5 @@ export async function startServer(app, stripe) {
       closeOldCheckouts(stripe).catch((error) => console.error('Could not close old checkouts: ' + error.message));
     }, 60 * 1000);
   }
+  setInterval(sendWaitingEmails, 60 * 1000);
 }

@@ -19,6 +19,7 @@ export function readSettings(env, taxDecided = TAX_DECIDED) {
     ...readAuth(env),
     ...readStripe(env, taxDecided),
     cloudinary: readCloudinary(env),
+    ...readEmail(env),
     uploadsFolder: path.resolve(import.meta.dirname, env.UPLOADS_FOLDER || 'uploads'),
   };
 }
@@ -72,6 +73,14 @@ function readCloudinary(env) {
     throw new Error('Cloudinary needs all three: CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET');
   }
   return keys;
+}
+
+// Resend sends the emails. Empty = no emails.
+function readEmail(env) {
+  if (env.RESEND_API_KEY && !env.EMAIL_FROM) {
+    throw new Error('RESEND_API_KEY also needs EMAIL_FROM, like "ReRest Shop <orders@your-domain>"');
+  }
+  return { resendApiKey: env.RESEND_API_KEY || '', emailFrom: env.EMAIL_FROM || '' };
 }
 
 // SITE_URL is the only place with the site address, like https://example.com (without /shop).

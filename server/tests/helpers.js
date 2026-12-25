@@ -43,6 +43,7 @@ process.env.SITE_URL = process.env.TEST_SITE_URL || 'http://shop.test'; // the b
 // Photos from the tests go to a throwaway folder too, and never to Cloudinary.
 process.env.UPLOADS_FOLDER = fs.mkdtempSync(path.join(os.tmpdir(), 'shop-test-photos-'));
 process.env.CLOUDINARY_CLOUD_NAME = process.env.CLOUDINARY_API_KEY = process.env.CLOUDINARY_API_SECRET = '';
+process.env.RESEND_API_KEY = ''; // and no real emails
 export const { default: pool, databaseOptions } = await import('../db.js');
 
 const connected = await pool.query('SELECT current_database() AS name');

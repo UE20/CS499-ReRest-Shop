@@ -5,11 +5,18 @@
 // The shop lives under this path, like example.com/shop
 export const BASE_PATH = '/shop';
 
+// The email address customers can write to. Empty = the Contact page says that it is still missing.
+export const CONTACT_EMAIL = '';
+
 // ---------- Shipping (in cents) ----------
 export const SHIPPING_CENTS = 400; // $4.00
 export const FREE_SHIPPING_MIN_CENTS = 7500; // free from $75.00
 
 // Free shipping counts the products after a discount: an $80 bag with 10% off is $72, so it is not free.
+
+// ---------- Stock ----------
+// The admin sees "Low stock" from this number on.
+export const LOW_STOCK = 5;
 
 // ---------- Payment ----------
 // Stripe cannot take less than 50 cents, so a discount always leaves at least this much to pay.

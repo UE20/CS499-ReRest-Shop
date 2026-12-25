@@ -9,7 +9,7 @@ import { ShopError } from '../errors.js';
 // lock = true keeps the products locked until the order is saved.
 export async function readLines(client, items, lock) {
   const result = await client.query(
-    'SELECT id, name, price_cents, stock FROM products WHERE id = ANY($1) ORDER BY id' + (lock ? ' FOR UPDATE' : ''),
+    'SELECT id, name, price_cents, stock FROM products WHERE id = ANY($1) AND NOT is_hidden ORDER BY id' + (lock ? ' FOR UPDATE' : ''),
     [items.map((item) => item.productId)],
   );
   return items.map((item) => {
