@@ -81,6 +81,12 @@ export async function addDemoData() {
          SELECT $1, id, name, 1, price_cents FROM products WHERE id = $2`,
         [order.id, order.id === 1031 ? 4 : 1],
       );
+      await client.query(
+        `UPDATE orders SET total_cents = shipping_cents + tax_cents
+           + (SELECT SUM(price_cents * quantity) FROM order_items WHERE order_id = $1)
+         WHERE id = $1`,
+        [order.id],
+      );
     }
     await client.query(`SELECT setval('orders_id_seq', GREATEST((SELECT MAX(id) FROM orders), (SELECT last_value FROM orders_id_seq)))`);
   });

@@ -43,6 +43,14 @@ export async function loadOrders(whereText, values) {
     status: row.status,
     shippingCents: row.shipping_cents,
     taxCents: row.tax_cents,
+    totalCents: row.total_cents,
+    refundedCents: row.refunded_cents,
+    closeReason: row.close_reason,
+    cardDeclined: row.card_declined_at !== null,
+    // The way back to Stripe's page while the order still holds its items.
+    paymentUrl: row.status === 'pending' && row.stock_held && row.hold_expires_at > new Date() ? row.stripe_url : null,
+    paymentId: row.stripe_payment_id,
+    problem: row.problem,
     address: addressFromRow(row),
     items: itemResult.rows
       .filter((item) => item.order_id === row.id)
@@ -54,4 +62,10 @@ export async function loadOrders(whereText, values) {
         quantity: item.quantity,
       })),
   }));
+}
+
+// The admin's notes are not for customers.
+export function forCustomer(order) {
+  const { problem: _problem, paymentId: _paymentId, ...rest } = order;
+  return rest;
 }

@@ -92,7 +92,7 @@ router.get('/orders/:id', async (req, res) => {
 });
 
 // PATCH /admin/orders/:id  Body: { status: 'paid' or 'shipped' }
-// Only an order that is already paid can change here. Payments decide the rest.
+// Only an order that is already paid can change here. Stripe's messages decide the rest.
 router.patch('/orders/:id', async (req, res) => {
   const id = readId(req.params.id, 'Order not found.');
   const status = (req.body || {}).status;
