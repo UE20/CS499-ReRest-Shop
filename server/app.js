@@ -4,7 +4,7 @@
 import express from 'express';
 import settings from './settings.js';
 import { ShopError } from './errors.js';
-import { securityHeaders, neverCache, onlyFromOurSite } from './security.js';
+import { securityHeaders, searchEngines, neverCache, onlyFromOurSite } from './security.js';
 import productRoutes from './routes/products.js';
 import orderRoutes from './routes/orders.js';
 import checkoutRoutes from './routes/checkout.js';
@@ -48,6 +48,7 @@ export function createApp(stripe) {
   // Behind a proxy like Cloudflare, this finds the visitor's real address for the limits.
   app.set('trust proxy', settings.trustProxy);
   app.use(securityHeaders);
+  app.use(searchEngines);
 
   // The API lives under the shop's path, like example.com/shop/api. Everything else there is the site.
   app.use(BASE_PATH + '/api', api, noSuchPage);

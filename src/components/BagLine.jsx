@@ -1,22 +1,24 @@
 // One product in the bag. It says clearly when the price or the stock changed since it was added.
+import { Link } from 'react-router-dom';
 import Photo from './Photo';
 import QuantityStepper from './QuantityStepper';
 import { formatPrice } from '../../shared/money';
 
-export default function BagLine({ line, onChangeQuantity, onRemove, onNavigate }) {
-  const openProduct = () => onNavigate('/product/' + line.productId);
+export default function BagLine({ line, onChangeQuantity, onRemove }) {
+  const path = '/product/' + line.productId;
   const priceChanged = line.seenPriceCents !== null && line.seenPriceCents !== line.priceCents;
 
   return (
     <div className="bag-line">
-      <button className="bag-line-photo" onClick={openProduct} aria-label={'View ' + line.name}>
+      {/* The name is the same link, so the keyboard skips the photo */}
+      <Link className="bag-line-photo" to={path} tabIndex={-1} aria-hidden="true">
         {line.photo ? <Photo photo={line.photo} alt={line.name} name={line.name} sizes="180px" /> : <span className="no-photo">No photo</span>}
-      </button>
+      </Link>
 
       <div className="bag-line-info">
-        <button className="text-button bag-line-name" onClick={openProduct}>
+        <Link className="text-button bag-line-name" to={path}>
           {line.name}
-        </button>
+        </Link>
         <p className="small muted">{formatPrice(line.priceCents)} each</p>
         {priceChanged && (
           <p className="small bag-line-note">

@@ -50,7 +50,7 @@ export async function openShop(options = {}) {
 export const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 
 // path is like "/bag"
-export const open = (page, path) => page.goto(address + '/shop/#' + path);
+export const open = (page, path) => page.goto(address + '/shop' + path);
 
 export async function signIn(page, email = 'customer@example.com', password = 'shop12345') {
   await open(page, '/signin');

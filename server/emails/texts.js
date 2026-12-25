@@ -26,7 +26,7 @@ function addressLines(address) {
 
 // Builds both versions from the same parts.
 function buildEmail(subject, intro, order, extraLink) {
-  const orderLink = settings.siteUrl + BASE_PATH + '/#/orders/' + order.id;
+  const orderLink = settings.siteUrl + BASE_PATH + '/orders/' + order.id;
   const amounts = amountLines(order);
   const address = addressLines(order.address);
   const text = [

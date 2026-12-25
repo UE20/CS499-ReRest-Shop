@@ -1,10 +1,11 @@
 // The small note "Added to your bag" near the bag icon (at the bottom on phones).
 // There is only one, so adding quickly never makes a pile of notes.
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 
 const OPEN_MS = 3000;
 
-export default function BagNote({ addedCount, onViewBag }) {
+export default function BagNote({ addedCount }) {
   const [isOpen, setIsOpen] = useState(false);
   // true while the mouse or the keyboard is on the note, so it does not close under someone's hand.
   const [isHeld, setIsHeld] = useState(false);
@@ -28,7 +29,6 @@ export default function BagNote({ addedCount, onViewBag }) {
   function handleViewBag() {
     setIsHeld(false);
     setIsOpen(false);
-    onViewBag();
   }
 
   // role="status" is always on the page, so screen readers read what appears inside it.
@@ -45,9 +45,9 @@ export default function BagNote({ addedCount, onViewBag }) {
           onBlur={() => setIsHeld(false)}
         >
           <span>Added to your bag</span>
-          <button className="link-button" onClick={handleViewBag}>
+          <Link className="link-button" to="/bag" onClick={handleViewBag}>
             View bag
-          </button>
+          </Link>
         </div>
       )}
     </div>

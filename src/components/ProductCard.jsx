@@ -1,24 +1,23 @@
-// One product in a grid. Clicking the photo or the name opens the product page.
+// One product in a grid. The photo and the name are links to the product page.
+import { Link } from 'react-router-dom';
 import AddToBagButton from './AddToBagButton';
 import CardPhoto from './CardPhoto';
 import { formatPrice } from '../../shared/money';
 
-export default function ProductCard({ product, onOpen, onAddToBag }) {
+export default function ProductCard({ product, onAddToBag }) {
+  const path = '/product/' + product.id;
   return (
     <article className="product-card">
-      <button
-        className="product-card-photo"
-        onClick={() => onOpen(product.id)}
-        aria-label={'View ' + product.name}
-      >
+      {/* The keyboard and screen readers use the name below, so they do not get the same link twice */}
+      <Link className="product-card-photo" to={path} tabIndex={-1} aria-hidden="true">
         <CardPhoto product={product} />
-      </button>
+      </Link>
 
       <div className="product-card-top">
         <h3>
-          <button className="text-button" onClick={() => onOpen(product.id)}>
+          <Link className="text-button" to={path}>
             {product.name}
-          </button>
+          </Link>
         </h3>
         <span>{formatPrice(product.priceCents)}</span>
       </div>

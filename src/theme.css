@@ -1,0 +1,45 @@
+/* Every color and font of the shop, in one place.
+   They come from the ReRest design in Figma. */
+
+/* The font files are part of the site, so nothing is loaded from Google. */
+@import '@fontsource/poppins/300.css';
+@import '@fontsource/poppins/400.css';
+@import '@fontsource/poppins/500.css';
+@import '@fontsource/poppins/600.css';
+@import '@fontsource/alexandria/400.css';
+@import '@fontsource/alexandria/600.css';
+
+:root {
+  /* Fonts */
+  --font: 'Poppins', Arial, sans-serif;
+  --font-second: 'Alexandria', 'Poppins', Arial, sans-serif; /* titles of the text pages and the sign-in form */
+
+  /* The ReRest colors */
+  --navy: #263069;
+  --link-blue: #0061ff;
+  --light-blue: #cee4ff;
+  --white: #ffffff;
+  --line: #edeaea;
+  --gray: #4d4d4d;
+  --gold: #f6b219; /* small touches only */
+
+  /* Softer or darker steps of them */
+  --navy-dark: #1b2250;
+  --hover-blue: #f2f5fb;
+  --photo-bg: #f4f4f4;
+  --admin-bg: #fafafc;
+  --hint: #6b6b6b; /* example text inside an empty box */
+  --edge: #8a8fae; /* the edge of a box you can fill in */
+  --soft-line: rgba(38, 48, 105, 0.15);
+  --on-navy: rgba(255, 255, 255, 0.8);
+  --behind-popup: rgba(20, 24, 50, 0.45);
+
+  /* Messages */
+  --green: #1a6b3c;
+  --red: #b42318;
+
+  /* Shapes */
+  --radius: 8px;
+  --shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.14);
+}

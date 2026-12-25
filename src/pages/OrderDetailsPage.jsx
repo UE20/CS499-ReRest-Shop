@@ -1,16 +1,19 @@
 // One order for the customer: items, delivery address and payment summary.
 // The order id comes from the link (/orders/1042) and the server only sends it to the person who placed it.
 import { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import Photo from '../components/Photo';
+import SignInLink from '../components/SignInLink';
 import SummaryRow from '../components/SummaryRow';
 import ShippingAddress from '../components/ShippingAddress';
 import { formatPrice } from '../../shared/money';
 import { statusLabels, closeReasons, wasPaid, getOrderSubtotal, getOrderTotal } from '../utils/orderHelpers';
 import { getMyOrder, cancelCheckout } from '../api';
+import { usePageInfo } from '../utils/usePageInfo';
 
-export default function OrderDetailsPage({ user, userLoading, products, onNavigate, onLoginClick }) {
+export default function OrderDetailsPage({ user, userLoading, products }) {
   const { id } = useParams();
+  usePageInfo('Order RR-' + id, { isPrivate: true });
 
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -39,15 +42,13 @@ export default function OrderDetailsPage({ user, userLoading, products, onNaviga
   if (!user || loading || error) {
     return (
       <section className="container section">
-        <button className="link-button back-link" onClick={() => onNavigate('/orders')}>
+        <Link className="link-button back-link" to="/orders">
           ← My orders
-        </button>
+        </Link>
         {!user && (
           <>
             <p className="page-subtitle">Sign in to see this order.</p>
-            <button className="btn btn-primary" onClick={onLoginClick}>
-              Sign in
-            </button>
+            <SignInLink />
           </>
         )}
         {user && loading && <p className="muted">Loading...</p>}
@@ -84,9 +85,9 @@ export default function OrderDetailsPage({ user, userLoading, products, onNaviga
 
   return (
     <section className="container section">
-      <button className="link-button back-link" onClick={() => onNavigate('/orders')}>
+      <Link className="link-button back-link" to="/orders">
         ← My orders
-      </button>
+      </Link>
       <h1 className="page-title">Order {order.number}</h1>
       <p className="page-subtitle">
         Placed {order.date} · {statusLabels[order.status]}

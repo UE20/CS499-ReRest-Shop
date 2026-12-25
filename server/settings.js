@@ -16,6 +16,7 @@ export function readSettings(env, taxDecided = TAX_DECIDED) {
     port: Number(env.PORT) || 3001,
     siteUrl: readSiteUrl(env.SITE_URL || 'http://localhost:5174'),
     trustProxy: Number(env.TRUST_PROXY) || 0,
+    allowSearchEngines: env.ALLOW_SEARCH_ENGINES === 'true',
     ...readAuth(env),
     ...readStripe(env, taxDecided),
     cloudinary: readCloudinary(env),

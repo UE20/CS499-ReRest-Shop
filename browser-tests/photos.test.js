@@ -25,7 +25,7 @@ async function middleColor(page, photo) {
 
 test('with one photo, hovering changes nothing at all', async () => {
   const page = await openShop();
-  await open(page, '/shop');
+  await open(page, '/products');
   const photo = card(page, 'Travel Pouch').locator('.product-card-photo');
   await photo.scrollIntoViewIfNeeded();
   await photo.locator('img').first().evaluate((img) => img.decode());
@@ -57,7 +57,7 @@ test('the admin uploads, reorders and removes photos, and the fade starts by its
   await admin.getByText('New order saved.').waitFor();
 
   const shopper = await openShop();
-  await open(shopper, '/shop');
+  await open(shopper, '/products');
   const photo = card(shopper, 'Travel Pouch').locator('.product-card-photo');
   await photo.scrollIntoViewIfNeeded();
   await photo.locator('.card-photos-fade').waitFor(); // photo 2 loaded before anybody hovered
@@ -74,7 +74,11 @@ test('the admin uploads, reorders and removes photos, and the fade starts by its
         const start = performance.now();
         const look = () => {
           seen.push(Number(getComputedStyle(image).opacity));
-          performance.now() - start < 1000 ? requestAnimationFrame(look) : resolve(seen);
+          if (performance.now() - start < 1000) {
+            requestAnimationFrame(look);
+          } else {
+            resolve(seen);
+          }
         };
         look();
       }),
@@ -103,7 +107,7 @@ test('the admin uploads, reorders and removes photos, and the fade starts by its
 
 test('phone: photo 1 on the card, and all photos by swiping on the product page', async () => {
   const page = await openShop(phone);
-  await open(page, '/shop');
+  await open(page, '/products');
   await card(page, 'Travel Pouch').locator('img').first().waitFor();
   assert.equal(await card(page, 'Travel Pouch').locator('img').count(), 1);
 

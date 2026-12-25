@@ -9,7 +9,7 @@ const card = (page, name) => page.locator('.product-card').filter({ has: page.ge
 for (const [device, options] of [['desktop', {}], ['phone', phone]]) {
   test('add to bag on a ' + device, async () => {
     const page = await openShop(options);
-    await open(page, '/shop');
+    await open(page, '/products');
     const button = card(page, 'Pocket Wipes').getByRole('button', { name: /Add to bag|Added/ });
     const note = page.locator('.bag-note');
 
@@ -18,7 +18,7 @@ for (const [device, options] of [['desktop', {}], ['phone', phone]]) {
     assert.equal(await button.textContent(), 'Added ✓');
     assert.equal(await page.locator('dialog, [role=dialog]').count(), 0); // no pop-up
     assert.equal(await page.locator('.bag-count').textContent(), '(1)');
-    assert.match(await page.getByRole('status').textContent(), /Added to your bag/); // screen readers hear this
+    assert.match(await page.locator('.bag-note-area').textContent(), /Added to your bag/); // screen readers hear this
 
     // Where it is: under the bag icon on desktop, at the bottom on a phone, always inside the screen
     const box = await note.boundingBox();
@@ -47,7 +47,7 @@ for (const [device, options] of [['desktop', {}], ['phone', phone]]) {
 test('"Only 2 left" shows next to the button, not in a pop-up', async () => {
   await pool.query('UPDATE products SET stock = 2 WHERE id = 7');
   const page = await openShop();
-  await open(page, '/shop');
+  await open(page, '/products');
   const seatCovers = card(page, 'Seat Covers');
   const button = seatCovers.getByRole('button', { name: /Add to bag|Added/ });
   await button.click();

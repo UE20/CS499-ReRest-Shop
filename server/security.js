@@ -14,6 +14,8 @@ export const securityHeaders = helmet({
   contentSecurityPolicy: {
     directives: {
       imgSrc: ["'self'", 'data:', 'https:'], // https for Cloudinary
+      styleSrc: ["'self'"],
+      fontSrc: ["'self'"],
       // Only on https. On this computer (http) it would break the site in Safari.
       upgradeInsecureRequests: settings.siteUrl.startsWith('https://') ? [] : null,
     },
@@ -22,6 +24,14 @@ export const securityHeaders = helmet({
     ? { maxAge: 180 * 24 * 60 * 60, includeSubDomains: false }
     : false,
 });
+
+// Tells Google and other search engines to stay away until ALLOW_SEARCH_ENGINES=true.
+export function searchEngines(req, res, next) {
+  if (!settings.allowSearchEngines) {
+    res.set('X-Robots-Tag', 'noindex, nofollow');
+  }
+  next();
+}
 
 // The answers are about one person or change often, so nobody should keep a copy.
 export function neverCache(req, res, next) {

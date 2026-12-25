@@ -1,14 +1,16 @@
 // Product details: photo, price, stock, quantity and "Add to bag".
 // The product id comes from the link (/product/3).
 import { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import AddToBagButton from '../components/AddToBagButton';
 import PhotoGallery from '../components/PhotoGallery';
+import ProductData from '../components/ProductData';
 import QuantityStepper from '../components/QuantityStepper';
 import { formatPrice } from '../../shared/money';
 import { getProduct } from '../api';
+import { usePageInfo } from '../utils/usePageInfo';
 
-export default function ProductPage({ onNavigate, onAddToBag }) {
+export default function ProductPage({ onAddToBag }) {
   const { id } = useParams();
 
   const [product, setProduct] = useState(null);
@@ -17,6 +19,11 @@ export default function ProductPage({ onNavigate, onAddToBag }) {
 
   // How many the customer wants. Starts at 1.
   const [quantity, setQuantity] = useState(1);
+
+  usePageInfo(product && !error ? product.name : 'Product', {
+    description: product ? product.description || product.summary : undefined,
+    isPrivate: error !== '', // a product that is gone should leave Google too
+  });
 
   // Load the product each time the id in the link changes.
   useEffect(() => {
@@ -28,10 +35,6 @@ export default function ProductPage({ onNavigate, onAddToBag }) {
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, [id]);
-
-  function goBack() {
-    onNavigate('/shop');
-  }
 
   if (loading) {
     return (
@@ -49,9 +52,9 @@ export default function ProductPage({ onNavigate, onAddToBag }) {
         <p className="form-error" role="alert">
           {error}
         </p>
-        <button className="btn btn-primary" onClick={goBack}>
+        <Link className="btn btn-primary" to="/products">
           Browse products
-        </button>
+        </Link>
       </section>
     );
   }
@@ -61,9 +64,10 @@ export default function ProductPage({ onNavigate, onAddToBag }) {
 
   return (
     <section className="container section">
-      <button className="link-button back-link" onClick={goBack}>
+      <ProductData product={product} />
+      <Link className="link-button back-link" to="/products">
         ← All products
-      </button>
+      </Link>
 
       <div className="product-detail">
         <PhotoGallery key={product.id} product={product} />
@@ -87,9 +91,9 @@ export default function ProductPage({ onNavigate, onAddToBag }) {
             <>
               <p className="stock out-of-stock">Out of stock</p>
               <AddToBagButton product={product} />
-              <button className="btn btn-secondary btn-full" onClick={goBack}>
+              <Link className="btn btn-secondary btn-full" to="/products">
                 Browse other products
-              </button>
+              </Link>
             </>
           )}
 

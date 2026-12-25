@@ -192,15 +192,15 @@ They are fine on your computer, but must never exist in the real store, because 
 - [x] **Low** Remove "Back in stock soon." and other promises nobody checked
 
 ### Step 6. Look and quality
-- [ ] **High** Normal links under `/shop` instead of `#`. The product list moves from `/shop` to `/products`, so it is `/shop/products` and not `/shop/shop`
-- [ ] **Medium** Colors and fonts in one file. Poppins and Alexandria served by the shop itself, not Google
-- [ ] **Medium** Phones: My orders and the admin tables without sideways scrolling
-- [ ] **Medium** Tap areas of 44 px or more, readable contrast
-- [ ] **Medium** Pop-ups: Escape closes, keyboard stays inside, then goes back to the button
-- [ ] **Medium** Loading, empty and error states on every page
-- [ ] **Medium** Smaller images in the right size for each screen
-- [ ] **Medium** Titles, descriptions and product data for Google, with noindex until launch (one setting)
-- [ ] **Low** Footer links from Figma. No social icons until the accounts are real
+- [x] **High** Normal links under `/shop` instead of `#`. The product list moves from `/shop` to `/products`, so it is `/shop/products` and not `/shop/shop`
+- [x] **Medium** Colors and fonts in one file. Poppins and Alexandria served by the shop itself, not Google
+- [x] **Medium** Phones: My orders and the admin tables without sideways scrolling
+- [x] **Medium** Tap areas of 44 px or more, readable contrast
+- [x] **Medium** Pop-ups: Escape closes, keyboard stays inside, then goes back to the button
+- [x] **Medium** Loading, empty and error states on every page
+- [x] **Medium** Smaller images in the right size for each screen
+- [x] **Medium** Titles, descriptions and product data for Google, with noindex until launch (one setting)
+- [x] **Low** Footer links from Figma. No social icons until the accounts are real
 
 ### Step 7. Ready for summer
 - [ ] **High** `server/.env.example` with every setting explained in one line, no real values

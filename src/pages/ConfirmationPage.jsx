@@ -2,19 +2,22 @@
 // Opening this page does not mean that the order is paid. We ask our server,
 // and the server only says "paid" after Stripe's signed message arrived.
 import { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
+import SignInLink from '../components/SignInLink';
 import SummaryRow from '../components/SummaryRow';
 import ShippingAddress from '../components/ShippingAddress';
 import { formatPrice } from '../../shared/money';
 import { closeReasons, getOrderSubtotal, getOrderTotal } from '../utils/orderHelpers';
 import { getMyOrder } from '../api';
+import { usePageInfo } from '../utils/usePageInfo';
 
 const SECONDS_BETWEEN_TRIES = 2;
 const MAX_TRIES = 30; // about one minute
 
 // onOrderLoaded tells App about the order, so the paid items can leave the bag.
-export default function ConfirmationPage({ user, userLoading, onOrderLoaded, onNavigate, onLoginClick }) {
+export default function ConfirmationPage({ user, userLoading, onOrderLoaded }) {
   const { id } = useParams();
+  usePageInfo('Your order', { isPrivate: true });
   const [order, setOrder] = useState(null);
   const [error, setError] = useState('');
   const [tries, setTries] = useState(0);
@@ -60,9 +63,7 @@ export default function ConfirmationPage({ user, userLoading, onOrderLoaded, onN
       <section className="container section">
         <h1 className="page-title">Your order</h1>
         <p className="page-subtitle">Sign in to see this order.</p>
-        <button className="btn btn-primary" onClick={onLoginClick}>
-          Sign in
-        </button>
+        <SignInLink />
       </section>
     );
   }
@@ -90,9 +91,9 @@ export default function ConfirmationPage({ user, userLoading, onOrderLoaded, onN
               Check again
             </button>
           )}
-          <button className="btn btn-secondary" onClick={() => onNavigate('/orders')}>
+          <Link className="btn btn-secondary" to="/orders">
             My orders
-          </button>
+          </Link>
         </div>
       </section>
     );
@@ -103,9 +104,9 @@ export default function ConfirmationPage({ user, userLoading, onOrderLoaded, onN
       <section className="container section">
         <h1 className="page-title">Payment incomplete</h1>
         <p className="page-subtitle">{closeReasons[order.closeReason]} Your bag is saved.</p>
-        <button className="btn btn-primary" onClick={() => onNavigate('/bag')}>
+        <Link className="btn btn-primary" to="/bag">
           Review bag
-        </button>
+        </Link>
       </section>
     );
   }
@@ -132,9 +133,9 @@ export default function ConfirmationPage({ user, userLoading, onOrderLoaded, onN
           </div>
 
           <p className="muted">Check My orders for the latest status.</p>
-          <button className="btn btn-primary" onClick={() => onNavigate('/orders/' + order.id)}>
+          <Link className="btn btn-primary" to={'/orders/' + order.id}>
             View order
-          </button>
+          </Link>
         </div>
 
         {/* What was paid */}

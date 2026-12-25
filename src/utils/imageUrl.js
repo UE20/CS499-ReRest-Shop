@@ -1,4 +1,4 @@
-// Turns an image path into a link that works in dev and on GitHub Pages.
+// Turns an image path into a link.
 // Local images get the base path in front, full https links stay the same.
 
 export function imageUrl(path) {

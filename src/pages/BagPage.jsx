@@ -1,7 +1,10 @@
 // "Your bag": the items in the bag and the order summary.
+import { Link } from 'react-router-dom';
 import BagLine from '../components/BagLine';
+import LoadError from '../components/LoadError';
 import SummaryRow from '../components/SummaryRow';
 import { formatPrice, calculateSubtotal, amountLeftForFreeShipping } from '../../shared/money';
+import { usePageInfo } from '../utils/usePageInfo';
 
 // loading and error are about the products. removedCount: how many bag items are not in the shop any more.
 export default function BagPage({
@@ -9,23 +12,21 @@ export default function BagPage({
   removedCount,
   loading,
   error,
+  onRetry,
   user,
   onChangeQuantity,
   onRemove,
   onCheckout,
-  onNavigate,
 }) {
+  usePageInfo('Your bag', { isPrivate: true });
+
   // Without the products we cannot say what is in the bag, so do not call it empty.
   if (loading || error) {
     return (
       <section className="container section">
         <h1 className="page-title">Your bag</h1>
         {loading && <p className="muted">Loading...</p>}
-        {error && (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        )}
+        {error && <LoadError message={error} onRetry={onRetry} />}
       </section>
     );
   }
@@ -43,9 +44,9 @@ export default function BagPage({
         <h1 className="page-title">Your bag</h1>
         <p className="page-subtitle">Your bag is empty. Explore the collection to find your essentials.</p>
         {removedNote}
-        <button className="btn btn-primary" onClick={() => onNavigate('/shop')}>
+        <Link className="btn btn-primary" to="/products">
           Browse products
-        </button>
+        </Link>
       </section>
     );
   }
@@ -79,13 +80,12 @@ export default function BagPage({
               line={line}
               onChangeQuantity={onChangeQuantity}
               onRemove={onRemove}
-              onNavigate={onNavigate}
             />
           ))}
 
-          <button className="link-button" onClick={() => onNavigate('/shop')}>
+          <Link className="link-button" to="/products">
             ← Continue shopping
-          </button>
+          </Link>
         </div>
 
         <aside className="summary-box">

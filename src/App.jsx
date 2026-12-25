@@ -2,8 +2,8 @@
 // App loads the products from the API, keeps the bag and the signed-in user,
 // and uses React Router to pick the page for the current link.
 
-import { useState, useEffect } from 'react';
-import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
+import { Routes, Route, Navigate, useNavigate, useLocation, useNavigationType } from 'react-router-dom';
 
 import ShippingBar from './components/ShippingBar';
 import Header from './components/Header';
@@ -37,6 +37,7 @@ import { loadBag, saveBag, loadWaitingOrder, saveWaitingOrder, withoutOrderedIte
 export default function App() {
   const navigate = useNavigate();
   const location = useLocation();
+  const navigationType = useNavigationType();
 
   // ---------- State ----------
 
@@ -57,9 +58,6 @@ export default function App() {
   // userLoading is true until the server has told us who it is.
   const [user, setUser] = useState(null);
   const [userLoading, setUserLoading] = useState(true);
-
-  // Where to go after signing in, for example back to the bag.
-  const [pathAfterSignIn, setPathAfterSignIn] = useState('/');
 
   const [signOutError, setSignOutError] = useState('');
 
@@ -155,10 +153,21 @@ export default function App() {
 
   // ---------- Moving between pages ----------
 
-  function goTo(path) {
-    navigate(path);
-    window.scrollTo(0, 0); // start every page at the top
-  }
+  // A new page starts at the top. With Back and Forward ("POP") the browser finds the old place by itself.
+  // The keyboard and screen readers move to the new page too. The very first page is left alone.
+  const isFirstPage = useRef(true);
+  useEffect(() => {
+    if (isFirstPage.current) {
+      isFirstPage.current = false;
+      return;
+    }
+    if (navigationType !== 'POP') {
+      window.scrollTo(0, 0);
+    }
+    document.querySelector('main').focus({ preventScroll: true });
+    // Only when the page changes, not when the same page gets a new ?search
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
 
   // ---------- Bag ----------
 
@@ -191,22 +200,19 @@ export default function App() {
 
   // ---------- Signing in and out ----------
 
-  function openSignIn() {
-    // Come back to this page after signing in.
-    setPathAfterSignIn(location.pathname === '/signin' ? '/' : location.pathname);
-    goTo('/signin');
-  }
-
+  // The sign-in page then goes back to where the person came from.
   function signIn(account) {
     setUser(account);
-    goTo(pathAfterSignIn);
+    checkWaitingOrder();
   }
 
   async function signOut() {
+    setSignOutError('');
     try {
       await logOut();
       setUser(null);
-      goTo('/');
+      setHeldItems([]);
+      navigate('/');
     } catch (error) {
       setSignOutError(error.message); // still signed in, so say it
     }
@@ -217,8 +223,7 @@ export default function App() {
   function openCheckout() {
     if (user === null) {
       // Guests sign in first. The bag is saved, so nothing is lost.
-      setPathAfterSignIn('/bag');
-      goTo('/signin');
+      navigate('/signin', { state: { from: '/bag' } });
     } else {
       // The customer saw the prices in the bag, so "The price changed" can go now.
       setBag(bagLines.map((line) => ({ productId: line.productId, quantity: line.quantity, seenPriceCents: line.priceCents })));
@@ -275,27 +280,21 @@ export default function App() {
 
   // ---------- What to show ----------
 
-  const isAdminPage = location.pathname.startsWith('/admin');
-  const showAdmin = isAdminPage && isAdmin;
-  const adminSection = location.pathname.split('/')[2]; // 'products', 'orders' or 'discounts'
-  const signInMessage = pathAfterSignIn === '/bag' ? 'Sign in to check out. Your bag is saved.' : '';
+  const showAdmin = isAdmin && location.pathname.startsWith('/admin');
 
   return (
     <>
+      <a className="skip-link" href="#content">
+        Skip to the page
+      </a>
+
       {/* Customer pages: header, the current page and the footer */}
       {!showAdmin && (
         <>
           <ShippingBar />
-          <Header
-            user={user}
-            bagCount={bagCount}
-            addedCount={addedCount}
-            onNavigate={goTo}
-            onLoginClick={openSignIn}
-            onSignOut={signOut}
-          />
+          <Header user={user} bagCount={bagCount} addedCount={addedCount} onSignOut={signOut} />
 
-          <main>
+          <main id="content" tabIndex={-1}>
             {signOutError && (
               <p className="form-error container" role="alert">
                 {signOutError}
@@ -309,24 +308,24 @@ export default function App() {
                     products={products}
                     loading={productsLoading}
                     error={productsError}
+                    onRetry={loadProducts}
                     onAddToBag={addToBag}
-                    onNavigate={goTo}
                   />
                 }
               />
               <Route
-                path="/shop"
+                path="/products"
                 element={
                   <CatalogPage
                     products={products}
                     loading={productsLoading}
                     error={productsError}
+                    onRetry={loadProducts}
                     onAddToBag={addToBag}
-                    onNavigate={goTo}
                   />
                 }
               />
-              <Route path="/product/:id" element={<ProductPage onNavigate={goTo} onAddToBag={addToBag} />} />
+              <Route path="/product/:id" element={<ProductPage onAddToBag={addToBag} />} />
               <Route
                 path="/bag"
                 element={
@@ -335,57 +334,36 @@ export default function App() {
                     removedCount={bag.length - bagLines.length}
                     loading={productsLoading}
                     error={productsError}
+                    onRetry={loadProducts}
                     user={user}
                     onChangeQuantity={changeQuantity}
                     onRemove={removeFromBag}
                     onCheckout={openCheckout}
-                    onNavigate={goTo}
                   />
                 }
               />
-              <Route path="/signin" element={<SignInPage message={signInMessage} onSignIn={signIn} />} />
+              <Route path="/signin" element={<SignInPage user={user} onSignIn={signIn} />} />
               {/* Stripe sends the customer back to one of these two */}
               <Route
                 path="/order-done/:id"
-                element={
-                  <ConfirmationPage
-                    user={user}
-                    userLoading={userLoading}
-                    onOrderLoaded={updateWaitingOrder}
-                    onNavigate={goTo}
-                    onLoginClick={openSignIn}
-                  />
-                }
+                element={<ConfirmationPage user={user} userLoading={userLoading} onOrderLoaded={updateWaitingOrder} />}
               />
               <Route
                 path="/checkout-canceled/:id"
-                element={
-                  <CheckoutCanceledPage user={user} userLoading={userLoading} onCanceled={handleCheckoutCanceled} onNavigate={goTo} />
-                }
+                element={<CheckoutCanceledPage user={user} userLoading={userLoading} onCanceled={handleCheckoutCanceled} />}
               />
-              <Route
-                path="/orders"
-                element={<MyOrdersPage user={user} userLoading={userLoading} onNavigate={goTo} onLoginClick={openSignIn} />}
-              />
+              <Route path="/orders" element={<MyOrdersPage user={user} userLoading={userLoading} />} />
               <Route
                 path="/orders/:id"
-                element={
-                  <OrderDetailsPage
-                    user={user}
-                    userLoading={userLoading}
-                    products={products}
-                    onNavigate={goTo}
-                    onLoginClick={openSignIn}
-                  />
-                }
+                element={<OrderDetailsPage user={user} userLoading={userLoading} products={products} />}
               />
               {/* About, Contact, FAQ, Shipping, Returns, Terms and Privacy */}
               {infoPages.map((page) => (
                 <Route key={page.path} path={page.path} element={<InfoPage page={page} />} />
               ))}
               {/* Someone who is not an admin tried to open an admin page */}
-              <Route path="/admin/*" element={<AccessDeniedPage user={user} userLoading={userLoading} onNavigate={goTo} onLoginClick={openSignIn} />} />
-              <Route path="*" element={<NotFoundPage onNavigate={goTo} />} />
+              <Route path="/admin/*" element={<AccessDeniedPage user={user} userLoading={userLoading} />} />
+              <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </main>
 
@@ -395,25 +373,25 @@ export default function App() {
 
       {/* Admin pages: sidebar layout, no shop header */}
       {showAdmin && (
-        <AdminLayout activeSection={adminSection} onNavigate={goTo}>
+        <AdminLayout>
           <Routes>
             <Route path="/admin" element={<Navigate to="/admin/products" replace />} />
             <Route
               path="/admin/products"
-              element={<AdminProductsPage onProductsChanged={loadProducts} onNavigate={goTo} />}
+              element={<AdminProductsPage onProductsChanged={loadProducts} />}
             />
             <Route
               path="/admin/products/new"
-              element={<ProductFormPage onSaved={handleProductSaved} onPhotosChanged={loadProducts} onNavigate={goTo} />}
+              element={<ProductFormPage onSaved={handleProductSaved} onPhotosChanged={loadProducts} />}
             />
             <Route
               path="/admin/products/:id/edit"
-              element={<ProductFormPage onSaved={handleProductSaved} onPhotosChanged={loadProducts} onNavigate={goTo} />}
+              element={<ProductFormPage onSaved={handleProductSaved} onPhotosChanged={loadProducts} />}
             />
-            <Route path="/admin/orders" element={<AdminOrdersPage onNavigate={goTo} />} />
-            <Route path="/admin/orders/:id" element={<AdminOrderPage onNavigate={goTo} />} />
+            <Route path="/admin/orders" element={<AdminOrdersPage />} />
+            <Route path="/admin/orders/:id" element={<AdminOrderPage />} />
             <Route path="/admin/discounts" element={<AdminDiscountsPage />} />
-            <Route path="*" element={<NotFoundPage onNavigate={goTo} />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </AdminLayout>
       )}

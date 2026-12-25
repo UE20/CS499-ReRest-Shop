@@ -20,7 +20,7 @@ const HOLD_MINUTES = 31;
 
 // The address of a page in the shop, for the way back from Stripe.
 function shopLink(path) {
-  return settings.siteUrl + BASE_PATH + '/#' + path;
+  return settings.siteUrl + BASE_PATH + path;
 }
 
 // The customer clicked Apply. Returns { code, kind, value }, or throws the reason why the code does not work.

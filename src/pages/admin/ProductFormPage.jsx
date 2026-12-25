@@ -1,16 +1,18 @@
 // Admin: one form for both "Add product" and "Edit product".
 import { useState, useEffect } from 'react';
-import { useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import PhotoEditor from './PhotoEditor';
 import { categories } from '../../../shared/categories';
 import { getAdminProduct, createProduct, updateProduct } from '../../api';
 import { dollarsToCents } from '../../../shared/money';
 import { checkProduct } from '../../../shared/validate';
+import { usePageInfo } from '../../utils/usePageInfo';
 
 // The page: on /admin/products/3/edit it loads product 3 first,
 // on /admin/products/new it shows an empty form right away.
-export default function ProductFormPage({ onSaved, onPhotosChanged, onNavigate }) {
+export default function ProductFormPage({ onSaved, onPhotosChanged }) {
   const { id } = useParams();
+  usePageInfo(id ? 'Edit product (admin)' : 'Add product (admin)', { isPrivate: true });
 
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(id !== undefined);
@@ -35,9 +37,9 @@ export default function ProductFormPage({ onSaved, onPhotosChanged, onNavigate }
         <p className="form-error" role="alert">
           {error}
         </p>
-        <button className="btn btn-secondary" onClick={() => onNavigate('/admin/products')}>
+        <Link className="btn btn-secondary" to="/admin/products">
           Back to products
-        </button>
+        </Link>
       </>
     );
   }
@@ -51,13 +53,12 @@ export default function ProductFormPage({ onSaved, onPhotosChanged, onNavigate }
         setProduct(changed);
         onPhotosChanged(); // the shop pages show the new photos too
       }}
-      onCancel={() => onNavigate('/admin/products')}
     />
   );
 }
 
 // The form itself. product is null when adding a new product.
-function ProductForm({ product, onSaved, onPhotosChanged, onCancel }) {
+function ProductForm({ product, onSaved, onPhotosChanged }) {
   const isEditing = product !== null;
   // "Product saved. Now you can add photos." comes here right after adding a product.
   const location = useLocation();
@@ -250,9 +251,9 @@ function ProductForm({ product, onSaved, onPhotosChanged, onCancel }) {
               {isSaving && 'Saving...'}
               {!isSaving && (isEditing ? 'Save changes' : 'Create product')}
             </button>
-            <button className="btn btn-secondary" type="button" onClick={onCancel}>
+            <Link className="btn btn-secondary" to="/admin/products">
               Cancel
-            </button>
+            </Link>
           </div>
         </form>
 

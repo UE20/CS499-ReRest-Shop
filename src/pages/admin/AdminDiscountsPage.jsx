@@ -4,6 +4,7 @@ import DiscountForm from './DiscountForm';
 import Modal from '../../components/Modal';
 import { formatPrice } from '../../../shared/money';
 import { getDiscounts, setDiscountActive } from '../../api';
+import { usePageInfo } from '../../utils/usePageInfo';
 
 const formatDate = (text) => new Date(text).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
@@ -43,6 +44,8 @@ function describeStatus(code) {
 }
 
 export default function AdminDiscountsPage() {
+  usePageInfo('Discount codes (admin)', { isPrivate: true });
+
   const [codes, setCodes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');

@@ -1,7 +1,11 @@
 // One layout for all text pages: About, Contact, FAQ, Shipping, Returns, Terms and Privacy.
 // The texts are in texts.jsx.
 
+import { usePageInfo } from '../../utils/usePageInfo';
+
 export default function InfoPage({ page }) {
+  usePageInfo(page.title);
+
   return (
     <article className="container section info-page">
       <h1 className="page-title">{page.title}</h1>

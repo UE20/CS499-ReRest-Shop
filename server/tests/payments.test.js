@@ -69,7 +69,7 @@ test('prices, names and the buyer come from the server, never from the browser',
     ['Standard shipping', 400],
   ]);
   assert.equal(options.customer_email, buyer.user.email);
-  assert.equal(options.success_url, 'http://shop.test/shop/#/order-done/' + res.body.orderId);
+  assert.equal(options.success_url, 'http://shop.test/shop/order-done/' + res.body.orderId);
 });
 
 test('shipping is free from $75', async () => {

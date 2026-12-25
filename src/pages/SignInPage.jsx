@@ -2,15 +2,22 @@
 // ReRest account people use on the restroom finder.
 // The server checks the password and answers with a cookie that keeps the person signed in.
 import { useState } from 'react';
+import { Navigate, useLocation } from 'react-router-dom';
 import { logIn, signUp } from '../api';
 import { checkLogIn, checkSignUp } from '../../shared/validate';
 import { demoUsers } from '../../shared/demo-users';
+import { usePageInfo } from '../utils/usePageInfo';
 
 // The demo buttons only show while developing (npm run dev).
 // In the built site DEV is false, so the demo accounts are not even in the code.
 const shownDemoUsers = import.meta.env.DEV ? demoUsers : [];
 
-export default function SignInPage({ message, onSignIn }) {
+// onSignIn tells App who it is. Then this page sends the person back to where they came from.
+export default function SignInPage({ user, onSignIn }) {
+  usePageInfo('Sign in', { isPrivate: true });
+  const location = useLocation();
+  const cameFrom = location.state && location.state.from ? location.state.from : '/';
+
   const [mode, setMode] = useState('signin'); // 'signin' or 'signup'
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -60,20 +67,27 @@ export default function SignInPage({ message, onSignIn }) {
     }
   }
 
+  if (user) {
+    return <Navigate to={cameFrom} replace />;
+  }
+
   return (
     <section className="signin-page">
-      {message && <p className="signin-message">{message}</p>}
+      <h1 className="visually-hidden">{mode === 'signin' ? 'Sign in' : 'Sign up'}</h1>
+      {cameFrom === '/bag' && <p className="signin-message">Sign in to check out. Your bag is saved.</p>}
 
       {/* Tabs above the form */}
       <div className="signin-tabs">
         <button
           className={mode === 'signup' ? 'signin-tab signin-tab-active' : 'signin-tab'}
+          aria-pressed={mode === 'signup'}
           onClick={() => switchMode('signup')}
         >
           Sign Up
         </button>
         <button
           className={mode === 'signin' ? 'signin-tab signin-tab-active' : 'signin-tab'}
+          aria-pressed={mode === 'signin'}
           onClick={() => switchMode('signin')}
         >
           Sign In

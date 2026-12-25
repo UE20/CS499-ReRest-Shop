@@ -1,11 +1,15 @@
 // Admin: the sales totals and every customer order, with a search box and a status filter.
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { formatPrice } from '../../../shared/money';
 import { statusLabels, getOrderTotal } from '../../utils/orderHelpers';
 import { getAllOrders } from '../../api';
 import SalesTotals from './SalesTotals';
+import { usePageInfo } from '../../utils/usePageInfo';
 
-export default function AdminOrdersPage({ onNavigate }) {
+export default function AdminOrdersPage() {
+  usePageInfo('Orders (admin)', { isPrivate: true });
+
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -105,13 +109,9 @@ export default function AdminOrdersPage({ onNavigate }) {
                     {order.shippingCents === null && '*'}
                   </td>
                   <td data-label="Action">
-                    <button
-                      className="link-button"
-                      onClick={() => onNavigate('/admin/orders/' + order.id)}
-                      aria-label={'View order ' + order.number}
-                    >
+                    <Link className="link-button" to={'/admin/orders/' + order.id} aria-label={'View order ' + order.number}>
                       View →
-                    </button>
+                    </Link>
                   </td>
                 </tr>
               ))}

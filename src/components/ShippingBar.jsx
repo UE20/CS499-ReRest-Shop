@@ -3,5 +3,9 @@
 import { FREE_SHIPPING_MIN_CENTS } from '../../shared/shop-config';
 
 export default function ShippingBar() {
-  return <p className="shipping-bar">Free standard shipping on orders ${FREE_SHIPPING_MIN_CENTS / 100}+</p>;
+  return (
+    <aside className="shipping-bar" aria-label="Shipping">
+      Free standard shipping on orders ${FREE_SHIPPING_MIN_CENTS / 100}+
+    </aside>
+  );
 }

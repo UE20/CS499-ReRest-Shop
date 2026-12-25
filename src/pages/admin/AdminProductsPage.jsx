@@ -1,11 +1,12 @@
 // Admin: the list of products, also the hidden ones, with Edit and Hide.
 // Products are never deleted, so old orders and photos stay complete.
 import { useState, useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import Photo from '../../components/Photo';
 import { formatPrice } from '../../../shared/money';
 import { LOW_STOCK } from '../../../shared/shop-config';
 import { getAdminProducts, setProductHidden } from '../../api';
+import { usePageInfo } from '../../utils/usePageInfo';
 
 function StockText({ stock }) {
   if (stock === 0) {
@@ -18,7 +19,9 @@ function StockText({ stock }) {
 }
 
 // onProductsChanged tells App to load the shop's own list again.
-export default function AdminProductsPage({ onProductsChanged, onNavigate }) {
+export default function AdminProductsPage({ onProductsChanged }) {
+  usePageInfo('Products (admin)', { isPrivate: true });
+
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -57,9 +60,9 @@ export default function AdminProductsPage({ onProductsChanged, onNavigate }) {
           <h1 className="page-title">Products</h1>
           <p className="page-subtitle">Manage your small collection.</p>
         </div>
-        <button className="btn btn-primary" onClick={() => onNavigate('/admin/products/new')}>
+        <Link className="btn btn-primary" to="/admin/products/new">
           Add product
-        </button>
+        </Link>
       </div>
 
       <div role="status">{message && <p className="saved-message">{message}</p>}</div>
@@ -109,13 +112,9 @@ export default function AdminProductsPage({ onProductsChanged, onNavigate }) {
                   </td>
                   <td data-label="Actions">
                     <div className="table-actions">
-                      <button
-                        className="link-button"
-                        onClick={() => onNavigate('/admin/products/' + product.id + '/edit')}
-                        aria-label={'Edit ' + product.name}
-                      >
+                      <Link className="link-button" to={'/admin/products/' + product.id + '/edit'} aria-label={'Edit ' + product.name}>
                         Edit
-                      </button>
+                      </Link>
                       <button
                         className="link-button"
                         onClick={() => handleHideClick(product)}

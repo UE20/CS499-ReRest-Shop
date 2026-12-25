@@ -1,16 +1,18 @@
 // Admin: one order. A paid order can be packed, shipped and delivered.
 // Orders that are not paid, canceled or refunded have no shipping controls.
 import { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import SummaryRow from '../../components/SummaryRow';
 import ShippingAddress from '../../components/ShippingAddress';
 import ShippingForm from './ShippingForm';
 import { formatPrice } from '../../../shared/money';
 import { statusLabels, closeReasons, wasPaid, getOrderTotal } from '../../utils/orderHelpers';
 import { getOrder } from '../../api';
+import { usePageInfo } from '../../utils/usePageInfo';
 
-export default function AdminOrderPage({ onNavigate }) {
+export default function AdminOrderPage() {
   const { id } = useParams();
+  usePageInfo('Order RR-' + id + ' (admin)', { isPrivate: true });
 
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -23,16 +25,12 @@ export default function AdminOrderPage({ onNavigate }) {
       .finally(() => setLoading(false));
   }, [id]);
 
-  function goBack() {
-    onNavigate('/admin/orders');
-  }
-
   if (loading || error) {
     return (
       <>
-        <button className="link-button back-link" onClick={goBack}>
+        <Link className="link-button back-link" to="/admin/orders">
           ← All orders
-        </button>
+        </Link>
         {loading && <p className="muted">Loading...</p>}
         {error && (
           <p className="form-error" role="alert">
@@ -57,9 +55,9 @@ export default function AdminOrderPage({ onNavigate }) {
 
   return (
     <>
-      <button className="link-button back-link" onClick={goBack}>
+      <Link className="link-button back-link" to="/admin/orders">
         ← All orders
-      </button>
+      </Link>
       <h1 className="page-title">Order {order.number}</h1>
       <p className="page-subtitle">
         {order.customerName} · {order.customerEmail}
