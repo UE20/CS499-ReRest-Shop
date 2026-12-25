@@ -13,7 +13,8 @@ export function isLocalDatabase(databaseUrl) {
     return false;
   }
   try {
-    const host = new pg.Client({ connectionString: databaseUrl }).host;
+    // "sslmode" does not change the host, and pg prints a long warning about it, so leave it out.
+    const host = new pg.Client({ connectionString: databaseUrl.replace(/([?&])sslmode=[^&]*/, '$1') }).host;
     // A path like /tmp is a socket file, which only works on this computer.
     return LOCAL_HOSTS.includes(host) || host.startsWith('/');
   } catch {
