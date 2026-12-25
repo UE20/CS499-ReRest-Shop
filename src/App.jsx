@@ -18,6 +18,7 @@ import ProductPage from './pages/ProductPage';
 import BagPage from './pages/BagPage';
 import SignInPage from './pages/SignInPage';
 import ConfirmationPage from './pages/ConfirmationPage';
+import CheckoutCanceledPage from './pages/CheckoutCanceledPage';
 import MyOrdersPage from './pages/MyOrdersPage';
 import OrderDetailsPage from './pages/OrderDetailsPage';
 import AccessDeniedPage from './pages/AccessDeniedPage';
@@ -27,7 +28,9 @@ import ProductFormPage from './pages/admin/ProductFormPage';
 import AdminOrdersPage from './pages/admin/AdminOrdersPage';
 import AdminOrderPage from './pages/admin/AdminOrderPage';
 
-import { getProducts, placeOrder, getMe, logOut } from './api';
+import { getProducts, getMe, logOut, getMyOrder, startCheckout } from './api';
+import { wasPaid } from './utils/orderHelpers';
+import { loadBag, saveBag, loadWaitingOrder, saveWaitingOrder, withoutOrderedItems } from './utils/savedBag';
 
 export default function App() {
   const navigate = useNavigate();
@@ -40,8 +43,8 @@ export default function App() {
   const [productsLoading, setProductsLoading] = useState(true);
   const [productsError, setProductsError] = useState('');
 
-  // Each bag line looks like { productId: 1, quantity: 2 }
-  const [bag, setBag] = useState([]);
+  // Each bag line looks like { productId: 1, quantity: 2 }. It starts with the bag saved in the browser.
+  const [bag, setBag] = useState(loadBag);
 
   // The signed-in account, or null when nobody is signed in.
   // userLoading is true until the server has told us who it is.
@@ -52,9 +55,6 @@ export default function App() {
   const [pathAfterSignIn, setPathAfterSignIn] = useState('/');
 
   const [signOutError, setSignOutError] = useState('');
-
-  // The order that was just placed, for the confirmation page.
-  const [lastOrder, setLastOrder] = useState(null);
 
   // Pop-ups. null / false means the pop-up is closed.
   const [addedProductName, setAddedProductName] = useState(null);
@@ -77,9 +77,36 @@ export default function App() {
   useEffect(() => {
     loadProducts();
     getMe()
-      .then((data) => setUser(data.user))
+      .then((data) => {
+        setUser(data.user);
+        // The customer may have paid and closed the page before it came back here.
+        const waitingOrder = loadWaitingOrder();
+        if (data.user && waitingOrder) {
+          getMyOrder(waitingOrder)
+            .then(removePaidItems)
+            .catch(() => {});
+        }
+      })
       .catch(() => {}) // the shop still works for guests
       .finally(() => setUserLoading(false));
+  }, []);
+
+  // Save the bag every time it changes.
+  useEffect(() => {
+    saveBag(bag);
+  }, [bag]);
+
+  // The browser's Back button on Stripe's page can bring this page back exactly as it was,
+  // with the checkout still saying "Opening...". Close it and get fresh stock numbers.
+  useEffect(() => {
+    function handlePageShow(event) {
+      if (event.persisted) {
+        setIsCheckoutOpen(false);
+        loadProducts();
+      }
+    }
+    window.addEventListener('pageshow', handlePageShow);
+    return () => window.removeEventListener('pageshow', handlePageShow);
   }, []);
 
   // ---------- Values worked out from the state ----------
@@ -173,9 +200,9 @@ export default function App() {
 
   // ---------- Checkout ----------
 
-  function startCheckout() {
+  function openCheckout() {
     if (user === null) {
-      // Guests sign in first. The bag stays in state, so nothing is lost.
+      // Guests sign in first. The bag is saved, so nothing is lost.
       setPathAfterSignIn('/bag');
       goTo('/signin');
     } else {
@@ -183,19 +210,26 @@ export default function App() {
     }
   }
 
-  // Runs when the demo payment is done and saves the order.
+  // Saves the order as pending and opens Stripe's payment page.
+  // The bag stays as it is until the order is paid.
   // If it fails, the error goes back to the checkout pop-up to show.
-  async function handlePlaceOrder(address) {
-    const newOrder = await placeOrder({
+  async function goToPayment(address, checkoutKey) {
+    const checkout = await startCheckout({
       items: bagLines.map((line) => ({ productId: line.productId, quantity: line.quantity })),
       address: address,
+      checkoutKey: checkoutKey,
     });
+    saveWaitingOrder(checkout.orderId);
+    window.location.assign(checkout.url);
+  }
 
-    setLastOrder(newOrder);
-    setBag([]);
-    setIsCheckoutOpen(false);
-    loadProducts(); // the stock went down, so get the new numbers
-    goTo('/confirmation');
+  // When the order we were waiting for is paid, its items leave the bag. This happens once.
+  function removePaidItems(order) {
+    if (order.id === loadWaitingOrder() && wasPaid(order)) {
+      saveWaitingOrder(null);
+      setBag((oldBag) => withoutOrderedItems(oldBag, order.items));
+      loadProducts(); // the stock went down, so get the new numbers
+    }
   }
 
   // ---------- Admin ----------
@@ -273,20 +307,29 @@ export default function App() {
                     user={user}
                     onChangeQuantity={changeQuantity}
                     onRemove={removeFromBag}
-                    onCheckout={startCheckout}
+                    onCheckout={openCheckout}
                     onNavigate={goTo}
                   />
                 }
               />
               <Route path="/signin" element={<SignInPage message={signInMessage} onSignIn={signIn} />} />
+              {/* Stripe sends the customer back to one of these two */}
               <Route
-                path="/confirmation"
+                path="/order-done/:id"
                 element={
-                  lastOrder ? (
-                    <ConfirmationPage order={lastOrder} onNavigate={goTo} />
-                  ) : (
-                    <Navigate to="/orders" replace />
-                  )
+                  <ConfirmationPage
+                    user={user}
+                    userLoading={userLoading}
+                    onOrderLoaded={removePaidItems}
+                    onNavigate={goTo}
+                    onLoginClick={openSignIn}
+                  />
+                }
+              />
+              <Route
+                path="/checkout-canceled/:id"
+                element={
+                  <CheckoutCanceledPage user={user} userLoading={userLoading} onCanceled={loadProducts} onNavigate={goTo} />
                 }
               />
               <Route
@@ -363,7 +406,7 @@ export default function App() {
         <CheckoutModal
           lines={bagLines}
           user={user}
-          onPay={handlePlaceOrder}
+          onPay={goToPayment}
           onCancel={() => setIsCheckoutOpen(false)}
         />
       )}

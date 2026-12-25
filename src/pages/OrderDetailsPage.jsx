@@ -5,8 +5,8 @@ import { useParams } from 'react-router-dom';
 import SummaryRow from '../components/SummaryRow';
 import ShippingAddress from '../components/ShippingAddress';
 import { formatPrice } from '../../shared/money';
-import { statusLabels, getOrderSubtotal, getOrderTotal } from '../utils/orderHelpers';
-import { getMyOrder } from '../api';
+import { statusLabels, closeReasons, wasPaid, getOrderSubtotal, getOrderTotal } from '../utils/orderHelpers';
+import { getMyOrder, cancelCheckout } from '../api';
 import { imageUrl } from '../utils/imageUrl';
 
 export default function OrderDetailsPage({ user, userLoading, products, onNavigate, onLoginClick }) {
@@ -15,6 +15,7 @@ export default function OrderDetailsPage({ user, userLoading, products, onNaviga
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [actionError, setActionError] = useState('');
 
   const userId = user ? user.id : null;
 
@@ -59,8 +60,27 @@ export default function OrderDetailsPage({ user, userLoading, products, onNaviga
     );
   }
 
-  // Paid and shipped orders both count as paid.
-  const isPaid = order.status !== 'pending';
+  const isPaid = wasPaid(order);
+  let paymentText = 'Waiting for payment';
+  let paymentStatus = 'pending';
+  if (order.status === 'refunded' || order.status === 'canceled') {
+    paymentText = statusLabels[order.status];
+    paymentStatus = order.status;
+  } else if (isPaid) {
+    paymentText = 'Payment confirmed';
+    paymentStatus = 'paid';
+  }
+
+  // Cancel an order that is not paid yet, then show what the server says.
+  async function handleCancelClick() {
+    setActionError('');
+    try {
+      await cancelCheckout(order.id);
+      setOrder(await getMyOrder(id));
+    } catch (err) {
+      setActionError(err.message);
+    }
+  }
 
   return (
     <section className="container section">
@@ -90,29 +110,49 @@ export default function OrderDetailsPage({ user, userLoading, products, onNaviga
             );
           })}
 
-          {/* The address saved with the order (null while it is pending) */}
+          {/* The address saved with the order (some old orders have none) */}
           <h2 className="small-heading">Delivery address</h2>
           {order.address ? (
             <ShippingAddress address={order.address} />
           ) : (
-            <p className="muted">Added when the payment is complete.</p>
+            <p className="muted">No address was saved with this order.</p>
           )}
         </div>
 
         <aside className="summary-box">
           <h2>Payment summary</h2>
           <SummaryRow label="Subtotal" value={formatPrice(getOrderSubtotal(order))} />
-          {/* Shipping and tax only show after payment */}
-          {isPaid && (
+          {/* Some old pending orders have no shipping and tax */}
+          {order.shippingCents !== null && (
             <>
               <SummaryRow label="Shipping" value={order.shippingCents === 0 ? 'Free' : formatPrice(order.shippingCents)} />
               <SummaryRow label="Tax" value={formatPrice(order.taxCents)} />
             </>
           )}
-          <SummaryRow label={isPaid ? 'Paid' : 'Total so far'} value={formatPrice(getOrderTotal(order))} isTotal />
-          <p className={isPaid ? 'status status-paid' : 'status status-pending'}>
-            {isPaid ? 'Payment confirmed' : 'Waiting for payment'}
-          </p>
+          <SummaryRow label={isPaid ? 'Paid' : 'Total'} value={formatPrice(getOrderTotal(order))} isTotal />
+          {order.refundedCents > 0 && <SummaryRow label="Refunded" value={formatPrice(order.refundedCents)} />}
+          <p className={'status status-' + paymentStatus}>{paymentText}</p>
+          {order.closeReason && <p className="small muted">{closeReasons[order.closeReason]}</p>}
+
+          {/* Not paid yet: go back to Stripe's page, or cancel */}
+          {order.paymentUrl && (
+            <>
+              {order.cardDeclined && (
+                <p className="form-error">Your card was declined. You can try again or use another card.</p>
+              )}
+              <a className="btn btn-primary btn-full" href={order.paymentUrl}>
+                Continue to payment
+              </a>
+              <button className="btn btn-secondary btn-full" onClick={handleCancelClick}>
+                Cancel this order
+              </button>
+              {actionError && (
+                <p className="form-error" role="alert">
+                  {actionError}
+                </p>
+              )}
+            </>
+          )}
         </aside>
       </div>
     </section>

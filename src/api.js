@@ -68,8 +68,21 @@ export function getMyOrder(id) {
   return request('/orders/' + id);
 }
 
-export function placeOrder(order) {
-  return request('/orders', 'POST', order);
+// ---------- Paying ----------
+
+// Sends back { payments }: 'off', 'test' or 'live'.
+export function getPayments() {
+  return request('/checkout');
+}
+
+// Sends back { orderId, url }. url is Stripe's payment page.
+export function startCheckout(checkout) {
+  return request('/checkout', 'POST', checkout);
+}
+
+// Sends back { canceled }. It is false when the order was already paid.
+export function cancelCheckout(orderId) {
+  return request('/checkout/' + orderId + '/cancel', 'POST');
 }
 
 // ---------- Admin (the server checks the role on each of these) ----------

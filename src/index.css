@@ -192,6 +192,7 @@ a {
 
 /* ===== 4. Buttons ===== */
 .btn {
+  text-decoration: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1200,6 +1201,7 @@ a {
 
 /* ===== 16. Orders and tables ===== */
 .table-wrap {
+  position: relative; /* keeps the hidden labels inside, so the page does not get wider */
   width: 100%;
   overflow-x: auto;
 }
@@ -1230,11 +1232,15 @@ a {
 }
 
 .status-paid,
-.status-shipped {
+.status-packed,
+.status-shipped,
+.status-delivered {
   color: var(--green);
 }
 
-.status-pending {
+.status-pending,
+.status-canceled,
+.status-refunded {
   color: var(--gray);
 }
 
@@ -1568,4 +1574,11 @@ a {
   .hide-on-phone {
     display: none;
   }
+}
+
+/* Buttons next to each other. They wrap on small screens. */
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
 }

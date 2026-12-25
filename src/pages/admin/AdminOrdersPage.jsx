@@ -28,11 +28,11 @@ export default function AdminOrdersPage({ onNavigate }) {
     );
   });
 
-  // Pending orders get a * because shipping and tax are not added yet.
-  let hasPending = false;
+  // Some old pending orders have no shipping and tax. They get a * because the total is not complete.
+  let hasUnfinishedTotal = false;
   visibleOrders.forEach((order) => {
-    if (order.status === 'pending') {
-      hasPending = true;
+    if (order.shippingCents === null) {
+      hasUnfinishedTotal = true;
     }
   });
 
@@ -59,7 +59,7 @@ export default function AdminOrdersPage({ onNavigate }) {
         </p>
       )}
 
-      {/* One row per order. * means the total can still change */}
+      {/* One row per order */}
       <div className="table-wrap">
         <table className="data-table">
           <thead>
@@ -80,10 +80,11 @@ export default function AdminOrdersPage({ onNavigate }) {
                 <td>{order.date}</td>
                 <td>
                   <span className={'status status-' + order.status}>{statusLabels[order.status]}</span>
+                  {order.problem && <p className="small status-out">Please check this order</p>}
                 </td>
                 <td>
                   {formatPrice(getOrderTotal(order))}
-                  {order.status === 'pending' && '*'}
+                  {order.shippingCents === null && '*'}
                 </td>
                 <td>
                   <button className="link-button" onClick={() => onNavigate('/admin/orders/' + order.id)}>
@@ -97,8 +98,8 @@ export default function AdminOrdersPage({ onNavigate }) {
       </div>
 
       {!loading && !error && visibleOrders.length === 0 && <p className="muted empty-note">No orders match your search.</p>}
-      {hasPending && (
-        <p className="small muted empty-note">* Pending amount may change until shipping and tax are confirmed.</p>
+      {hasUnfinishedTotal && (
+        <p className="small muted empty-note">* Without shipping and tax. The customer never got to the payment.</p>
       )}
     </>
   );
